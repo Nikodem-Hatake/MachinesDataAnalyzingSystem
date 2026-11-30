@@ -1,24 +1,24 @@
 # Zobacz https://aka.ms/customizecontainer, aby dowiedzieć się, jak dostosować kontener debugowania i jak program Visual Studio używa tego pliku Dockerfile do kompilowania obrazów w celu szybszego debugowania.
 
 # Ten etap jest używany podczas uruchamiania z programu VS w trybie szybkim (domyślnie dla konfiguracji debugowania)
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
 USER $APP_UID
 WORKDIR /app
-EXPOSE 7150
 EXPOSE 5240
+EXPOSE 7150
 
 
 # Ten etap służy do kompilowania projektu usługi
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["MachinesDataAnalyzingSystem.WebAPI/MachinesDataAnalyzingSystem.WebAPI.csproj", "MachinesDataAnalyzingSystem.WebAPI/"]
-COPY ["MachinesDataAnalyzingSystem.Core/MachinesDataAnalyzingSystem.Core.csproj", "MachinesDataAnalyzingSystem.Core/"]
-COPY ["MachinesDataAnalyzingSystem.Shared/MachinesDataAnalyzingSystem.Shared.csproj", "MachinesDataAnalyzingSystem.Shared/"]
-COPY ["MachinesDataAnalyzingSystem.Infrastructure/MachinesDataAnalyzingSystem.Infrastructure.csproj", "MachinesDataAnalyzingSystem.Infrastructure/"]
-RUN dotnet restore "./MachinesDataAnalyzingSystem.WebAPI/MachinesDataAnalyzingSystem.WebAPI.csproj"
+COPY ["src/MachinesDataAnalyzingSystem.WebAPI/MachinesDataAnalyzingSystem.WebAPI.csproj","src/MachinesDataAnalyzingSystem.WebAPI/"]
+COPY ["src/MachinesDataAnalyzingSystem.Core/MachinesDataAnalyzingSystem.Core.csproj","src/MachinesDataAnalyzingSystem.Core/"]
+COPY ["src/MachinesDataAnalyzingSystem.Shared/MachinesDataAnalyzingSystem.Shared.csproj","src/MachinesDataAnalyzingSystem.Shared/"]
+COPY ["src/MachinesDataAnalyzingSystem.Infrastructure/MachinesDataAnalyzingSystem.Infrastructure.csproj","src/MachinesDataAnalyzingSystem.Infrastructure/"]
+RUN dotnet restore "./src/MachinesDataAnalyzingSystem.WebAPI/MachinesDataAnalyzingSystem.WebAPI.csproj"
 COPY . .
-WORKDIR "/src/MachinesDataAnalyzingSystem.WebAPI"
+WORKDIR "/src/src/MachinesDataAnalyzingSystem.WebAPI"
 RUN dotnet build "./MachinesDataAnalyzingSystem.WebAPI.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # Ten etap służy do publikowania projektu usługi do skopiowania do etapu końcowego

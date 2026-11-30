@@ -1,20 +1,20 @@
 # Zobacz https://aka.ms/customizecontainer, aby dowiedzieć się, jak dostosować kontener debugowania i jak program Visual Studio używa tego pliku Dockerfile do kompilowania obrazów w celu szybszego debugowania.
 
 # Ten etap jest używany podczas uruchamiania z programu VS w trybie szybkim (domyślnie dla konfiguracji debugowania)
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS base
+FROM mcr.microsoft.com/dotnet/runtime:11.0 AS base
 USER $APP_UID
 WORKDIR /app
 
 
 # Ten etap służy do kompilowania projektu usługi
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
 WORKDIR /src
-COPY ["MachinesDataAnalyzingSystem.DataAdder/MachinesDataAnalyzingSystem.DataAdder.csproj", "MachinesDataAnalyzingSystem.DataAdder/"]
-COPY ["MachinesDataAnalyzingSystem.Shared/MachinesDataAnalyzingSystem.Shared.csproj", "MachinesDataAnalyzingSystem.Shared/"]
-RUN dotnet restore "./MachinesDataAnalyzingSystem.DataAdder/MachinesDataAnalyzingSystem.DataAdder.csproj"
+COPY ["src/MachinesDataAnalyzingSystem.DataAdder/MachinesDataAnalyzingSystem.DataAdder.csproj","src/MachinesDataAnalyzingSystem.DataAdder/"]
+COPY ["src/MachinesDataAnalyzingSystem.Shared/MachinesDataAnalyzingSystem.Shared.csproj","src/MachinesDataAnalyzingSystem.Shared/"]
+RUN dotnet restore "./src/MachinesDataAnalyzingSystem.DataAdder/MachinesDataAnalyzingSystem.DataAdder.csproj"
 COPY . .
-WORKDIR "/src/MachinesDataAnalyzingSystem.DataAdder"
+WORKDIR "/src/src/MachinesDataAnalyzingSystem.DataAdder"
 RUN dotnet build "./MachinesDataAnalyzingSystem.DataAdder.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
 # Ten etap służy do publikowania projektu usługi do skopiowania do etapu końcowego

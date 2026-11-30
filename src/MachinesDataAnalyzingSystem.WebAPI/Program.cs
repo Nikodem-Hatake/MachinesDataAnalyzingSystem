@@ -1,5 +1,6 @@
 using MachinesDataAnalyzingSystem.Core.Domain.Identity;
 using MachinesDataAnalyzingSystem.Core.Domain.RepositoryContracts;
+using MachinesDataAnalyzingSystem.Core.Hubs;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Core.Services;
 using MachinesDataAnalyzingSystem.Infrastructure;
@@ -58,6 +59,18 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAuthorization();
 builder.Services.AddScoped<APIKeyAuthorizationFilter>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ClientWebApp", policy =>
+    {
+        policy.WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>())
+            .AllowCredentials()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+builder.Services.AddSignalR();
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
@@ -116,6 +129,7 @@ if(!app.Environment.IsDevelopment())
 }
 app.UseSerilogRequestLogging();
 app.UseHttpLogging();
+app.UseCors("ClientWebApp");
 app.UseAuthentication();
 app.UseAuthorization();
 if(app.Environment.IsDevelopment())
@@ -125,6 +139,7 @@ if(app.Environment.IsDevelopment())
     app.ApplyMigrations();
 }
 app.MapControllers();
+app.MapHub<AdminHub>("/hubs/admin");
 
 app.Run();
 

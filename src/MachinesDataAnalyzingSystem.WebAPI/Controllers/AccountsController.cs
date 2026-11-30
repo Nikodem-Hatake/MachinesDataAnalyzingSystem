@@ -1,9 +1,13 @@
 ﻿using MachinesDataAnalyzingSystem.Core.Domain.Identity;
+using MachinesDataAnalyzingSystem.Core.Hubs;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Shared.DTO.Accounts;
+using MachinesDataAnalyzingSystem.Shared.Enums;
+using MachinesDataAnalyzingSystem.Shared.HubClients;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 
@@ -12,7 +16,7 @@ namespace MachinesDataAnalyzingSystem.WebAPI.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 public class AccountsController(SignInManager<ApplicationUser> signInManager, UserManager<ApplicationUser> userManager, 
-    IAccountsService accountsService, IJWTService JWTService) : ControllerBase
+    IAccountsService accountsService, IJWTService JWTService, IHubContext<AdminHub, IAdminHubClient> adminHub) : ControllerBase
 {
     [Authorize(Roles = "admin")]
     [HttpDelete("removeAdminRole/{email}")]
@@ -30,6 +34,7 @@ public class AccountsController(SignInManager<ApplicationUser> signInManager, Us
             return BadRequest("Can't remove admin role from user.");
         }
 
+        await adminHub.Clients.All.AccountsCountUpdated(CountUpdateStatus.decreased, CountUpdateStatus.none);
         return Ok();
     }
 
@@ -135,6 +140,8 @@ public class AccountsController(SignInManager<ApplicationUser> signInManager, Us
         user.JWTRefreshToken = response.JWTRefreshToken;
         user.JWTRefreshTokenExpirationDate = response.JWTRefreshTokenExpirationDate;
         await userManager.UpdateAsync(user);
+
+        await adminHub.Clients.All.AccountsCountUpdated(CountUpdateStatus.none, CountUpdateStatus.increased);
         return Ok(response);
     }
 
@@ -154,6 +161,7 @@ public class AccountsController(SignInManager<ApplicationUser> signInManager, Us
             return BadRequest("Can't add admin role to user.");
         }
 
+        await adminHub.Clients.All.AccountsCountUpdated(CountUpdateStatus.increased, CountUpdateStatus.none);
         return Ok();
     }
 }

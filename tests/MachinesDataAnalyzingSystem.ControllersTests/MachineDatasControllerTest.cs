@@ -1,22 +1,27 @@
 ﻿using AutoFixture;
 using FluentAssertions;
+using MachinesDataAnalyzingSystem.Core.Hubs;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Shared.DTO.MachineDatas;
+using MachinesDataAnalyzingSystem.Shared.Enums;
+using MachinesDataAnalyzingSystem.Shared.HubClients;
 using MachinesDataAnalyzingSystem.WebAPI.Controllers;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Moq;
 
 namespace MachinesDataAnalyzingSystem.ControllersTests;
 
 public class MachineDatasControllerTest
 {
+    private readonly Mock<IHubContext<AdminHub, IAdminHubClient>> _adminHubMock = new();
     private readonly Fixture _fixture = new();
     private readonly Mock<IMachineDatasService> _machineDatasServiceMock = new();
     private readonly MachineDatasController _machineDatasController;
 
     public MachineDatasControllerTest()
     {
-        _machineDatasController = new(_machineDatasServiceMock.Object);
+        _machineDatasController = new(_machineDatasServiceMock.Object, _adminHubMock.Object);
     }
 
     #region GetMachineDatasCount
@@ -39,6 +44,7 @@ public class MachineDatasControllerTest
     [Fact]
     public async Task PostMachineDataShouldAddMachineDataSuccessfully()
     {
+        _adminHubMock.Setup(x => x.Clients.All.MachineDatasCountUpdated(It.IsAny<CountUpdateStatus>()));
         _machineDatasServiceMock.Setup(x => x.AddMachineData(It.IsAny<MachineDataDTO>()))
             .ReturnsAsync(true);
 
@@ -50,6 +56,7 @@ public class MachineDatasControllerTest
     [Fact]
     public async Task PostMachineDataShouldNotAddMachineDataForMachineNotFound()
     {
+        _adminHubMock.Setup(x => x.Clients.All.MachineDatasCountUpdated(It.IsAny<CountUpdateStatus>()));
         _machineDatasServiceMock.Setup(x => x.AddMachineData(It.IsAny<MachineDataDTO>()))
             .ReturnsAsync(false);
 
