@@ -12,6 +12,8 @@ public partial class Home(IWebAPIService webAPIHttpClient, ISnackbar snackbar, N
 {
     private List<AggregatedMachineDatasForMachineDTO> _aggregatedMachineDatasForMachineDTOS;
     private bool _isFirstRender = false;
+    private TaskCompletionSource<bool> _isComponentReady = new(TaskContinuationOptions.RunContinuationsAsynchronously);
+    public Task IsComponentReadyTask => _isComponentReady.Task;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -44,6 +46,7 @@ public partial class Home(IWebAPIService webAPIHttpClient, ISnackbar snackbar, N
                 snackbar.Add($"HTTP error with status code: {e.StatusCode.ToString()}", Severity.Error);
             }
         }
+        _isComponentReady.SetResult(true);
         StateHasChanged();
     }
 }

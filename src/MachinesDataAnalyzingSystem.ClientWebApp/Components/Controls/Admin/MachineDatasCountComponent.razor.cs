@@ -13,9 +13,11 @@ namespace MachinesDataAnalyzingSystem.ClientWebApp.Components.Controls.Admin;
 
 public partial class MachineDatasCountComponent(IWebAPIService webAPIService, ISnackbar snackbar, NavigationManager navigationManager)
 {
-    private MachineDatasCountResponse _machineDatasCountResponse = new();
     [Parameter]
     public HubConnection HubConnection { get; set; }
+    [Parameter]
+    public Task IsParentComponentReady { get; set; }
+    private MachineDatasCountResponse _machineDatasCountResponse = new();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -24,6 +26,7 @@ public partial class MachineDatasCountComponent(IWebAPIService webAPIService, IS
             return;
         }
 
+        await IsParentComponentReady;
         try
         {
             var response = await webAPIService.SendAsync(HttpMethod.Get, "/api/machineDatas");

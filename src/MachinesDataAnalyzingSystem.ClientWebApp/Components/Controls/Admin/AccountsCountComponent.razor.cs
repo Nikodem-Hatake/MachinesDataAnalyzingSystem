@@ -16,6 +16,8 @@ public partial class AccountsCountComponent(IWebAPIService webAPIService, ISnack
     private string _email = string.Empty;
     [Parameter]
     public HubConnection HubConnection { get; set; }
+    [Parameter]
+    public Task IsParentComponentReady { get; set; }
 
     private async Task AddAdminRoleToAccount()
     {
@@ -49,6 +51,7 @@ public partial class AccountsCountComponent(IWebAPIService webAPIService, ISnack
             return;
         }
 
+        await IsParentComponentReady;
         try
         {
             var response = await webAPIService.SendAsync(HttpMethod.Get, "/api/accounts");

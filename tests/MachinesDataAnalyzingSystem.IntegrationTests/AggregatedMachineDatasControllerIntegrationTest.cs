@@ -6,7 +6,6 @@ using MachinesDataAnalyzingSystem.Shared.DTO.AggregatedMachineDatas;
 using MachinesDataAnalyzingSystem.Shared.Enums;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace MachinesDataAnalyzingSystem.IntegrationTests;
 
@@ -151,7 +150,7 @@ public class AggregatedMachineDatasControllerIntegrationTest : BaseIntegrationTe
             machineId = await dbContext.Machines.Select(x => x.Id).FirstOrDefaultAsync();
         }
         await AddMachineDatas(HowLongIsAggregatedMachineData.TenMinutes);
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/aggregatedMachineDatas/{machineId}/{DateTime.UtcNow.ToString()}/{
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/aggregatedMachineDatas/{machineId}/{DateTime.UtcNow.ToString("yyyy")}/{
             HowLongIsAggregatedMachineData.TenMinutes}/{HOW_MANY_MACHINE_DATAS_FOR_EACH_MACHINE}");
         request.Headers.Authorization = new("Bearer", JWTToken);
 
@@ -284,7 +283,7 @@ public class AggregatedMachineDatasControllerIntegrationTest : BaseIntegrationTe
     {
         var JWTToken = (await GetValidTestUserAuthenticationResponse()).JWTToken;
         await AddMachineDatas(HowLongIsAggregatedMachineData.TenMinutes);
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/aggregatedMachineDatas/{DateTime.UtcNow.ToString()}/{
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/aggregatedMachineDatas/{DateTime.UtcNow.ToString("yyyy")}/{
             HowLongIsAggregatedMachineData.TenMinutes}/{HOW_MANY_MACHINE_DATAS_FOR_EACH_MACHINE}");
         request.Headers.Authorization = new("Bearer", JWTToken);
 

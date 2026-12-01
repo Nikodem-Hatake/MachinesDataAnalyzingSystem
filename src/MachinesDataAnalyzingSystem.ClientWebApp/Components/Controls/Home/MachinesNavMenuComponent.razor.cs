@@ -11,6 +11,8 @@ namespace MachinesDataAnalyzingSystem.ClientWebApp.Components.Controls.Home;
 
 public partial class MachinesNavMenuComponent(IWebAPIService webAPIService, ISnackbar snackbar, NavigationManager navigationManager)
 {
+    [Parameter]
+    public Task IsParentComponentReady { get; set; }
     private List<MachineResponse> _machines = [];
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -20,6 +22,7 @@ public partial class MachinesNavMenuComponent(IWebAPIService webAPIService, ISna
             return;
         }
 
+        await IsParentComponentReady;
         try
         {
             var response = await webAPIService.SendAsync(HttpMethod.Get, "/api/machines");

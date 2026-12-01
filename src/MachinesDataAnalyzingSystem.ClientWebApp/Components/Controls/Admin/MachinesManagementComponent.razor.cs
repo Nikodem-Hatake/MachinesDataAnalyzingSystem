@@ -9,6 +9,8 @@ namespace MachinesDataAnalyzingSystem.ClientWebApp.Components.Controls.Admin;
 
 public partial class MachinesManagementComponent(IWebAPIService webAPIService, ISnackbar snackbar, NavigationManager navigationManager)
 {
+    [Parameter]
+    public Task IsParentComponentReady { get; set; }
     private string _newMachineName = string.Empty;
     private List<MachineResponse> _machines = [];
     private MachineResponse _selectedMachine;
@@ -98,6 +100,7 @@ public partial class MachinesManagementComponent(IWebAPIService webAPIService, I
             return;
         }
 
+        await IsParentComponentReady;
         try
         {
             var response = await webAPIService.SendAsync(HttpMethod.Get, "/api/machines");

@@ -8,11 +8,19 @@
         {
             <MudGrid class="mt-5" Spacing="5">
                 <MudItem xs="5">
-                    <AccountsCountComponent HubConnection="_hubConnection"/>
-                    <MachineDatasCountComponent HubConnection="_hubConnection"/>
+                    <AccountsCountComponent 
+                        IsParentComponentReady="IsComponentReadyTask"
+                        HubConnection="_hubConnection"
+                    />
+                    <MachineDatasCountComponent 
+                        HubConnection="_hubConnection"
+                        IsParentComponentReady="IsComponentReadyTask"
+                    />
                 </MudItem>
                 <MudItem xs="7">
-                    <MachinesManagementComponent />
+                    <MachinesManagementComponent 
+                        IsParentComponentReady="IsComponentReadyTask"
+                    />
                 </MudItem>
             </MudGrid>
         }

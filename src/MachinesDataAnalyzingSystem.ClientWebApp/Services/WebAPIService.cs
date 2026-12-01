@@ -7,14 +7,20 @@ namespace MachinesDataAnalyzingSystem.ClientWebApp.Services;
 
 public class WebAPIService(IHttpClientFactory httpClientFactory, IJSRuntime JSRuntime) : IWebAPIService
 {
-    private async Task GetNewJWTToken()
+    public async Task GetNewJWTToken()
     {
         using var client = httpClientFactory.CreateClient("WebAPI");
-        var response = await client.PostAsJsonAsync("/api/accounts/GenerateJWTToken", new JWTTokenRequest()
+        var JWTTokenRequest = new JWTTokenRequest()
         {
             JWTRefreshToken = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "JWTRefreshToken"),
             JWTToken = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "JWTToken")
-        });
+        };
+        if(string.IsNullOrWhiteSpace(JWTTokenRequest.JWTToken) || string.IsNullOrWhiteSpace(JWTTokenRequest.JWTRefreshToken))
+        {
+            return;
+        }
+
+        var response = await client.PostAsJsonAsync("/api/accounts/GenerateJWTToken", JWTTokenRequest);
         response.EnsureSuccessStatusCode();
 
         var authenticationResponse = JsonSerializer.Deserialize<AuthenticationResponse>(await response.Content.ReadAsStringAsync(),
@@ -28,11 +34,11 @@ public class WebAPIService(IHttpClientFactory httpClientFactory, IJSRuntime JSRu
         await JSRuntime.InvokeVoidAsync("localStorage.setItem", "JWTRefreshToken", authenticationResponse.JWTRefreshToken);
     }
 
-    private async Task<bool> IsJWTTokenExpired()
+    public async Task<bool> IsJWTTokenExpired()
     {
         if(!DateTime.TryParse(await JSRuntime.InvokeAsync<string>("localStorage.getItem", "JWTTokenExpirationDate"), out var expirationDate))
         {
-            return false;
+            return true;
         }
 
         return expirationDate < DateTime.UtcNow.AddMinutes(1);
