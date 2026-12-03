@@ -1,8 +1,11 @@
 ﻿using AutoFixture;
 using FluentAssertions;
+using MachinesDataAnalyzingSystem.Core.Hubs;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+using MachinesDataAnalyzingSystem.Shared.HubClients;
 using MachinesDataAnalyzingSystem.WebAPI.Controllers;
+using Microsoft.AspNetCore.SignalR;
 using Moq;
 
 namespace MachinesDataAnalyzingSystem.ControllersTests;
@@ -10,12 +13,16 @@ namespace MachinesDataAnalyzingSystem.ControllersTests;
 public class MachinesControllerTest
 {
     private readonly Fixture _fixture = new();
+    private readonly Mock<IHubContext<MachinesHub, IMachinesHubClient>> _machinesHubMock = new();
     private readonly Mock<IMachinesService> _machinesServiceMock = new();
     private readonly MachinesController _machinesController;
     
     public MachinesControllerTest()
     {
-        _machinesController = new(_machinesServiceMock.Object);
+        _machinesController = new(_machinesServiceMock.Object, _machinesHubMock.Object);
+        _machinesHubMock.Setup(x => x.Clients.All.MachineAdded(It.IsAny<MachineResponse>()));
+        _machinesHubMock.Setup(x => x.Clients.All.MachineDeleted(It.IsAny<MachineDeleteRequest>()));
+        _machinesHubMock.Setup(x => x.Clients.All.MachineEdited(It.IsAny<MachineResponse>()));
     }
 
     #region DeleteMachine

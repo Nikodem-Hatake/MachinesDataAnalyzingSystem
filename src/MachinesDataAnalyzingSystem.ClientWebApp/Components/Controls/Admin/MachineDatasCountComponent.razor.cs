@@ -14,7 +14,7 @@ namespace MachinesDataAnalyzingSystem.ClientWebApp.Components.Controls.Admin;
 public partial class MachineDatasCountComponent(IWebAPIService webAPIService, ISnackbar snackbar, NavigationManager navigationManager)
 {
     [Parameter]
-    public HubConnection HubConnection { get; set; }
+    public HubConnection AdminHubConnection { get; set; }
     [Parameter]
     public Task IsParentComponentReady { get; set; }
     private MachineDatasCountResponse _machineDatasCountResponse = new();
@@ -54,12 +54,12 @@ public partial class MachineDatasCountComponent(IWebAPIService webAPIService, IS
 
     private void SetHubConnectionMethods()
     {
-        if(HubConnection is null)
+        if(AdminHubConnection is null)
         {
             return;
         }
 
-        HubConnection.On<CountUpdateStatus>(nameof(IAdminHubClient.MachineDatasCountUpdated),
+        AdminHubConnection.On<CountUpdateStatus>(nameof(IAdminHubClient.MachineDatasCountUpdated),
             (countUpdateStatus) =>
             {
                 _machineDatasCountResponse.Count += ((long)countUpdateStatus);

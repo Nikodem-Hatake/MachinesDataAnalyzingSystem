@@ -10,16 +10,17 @@
                 <MudItem xs="5">
                     <AccountsCountComponent 
                         IsParentComponentReady="IsComponentReadyTask"
-                        HubConnection="_hubConnection"
+                        AdminHubConnection="_adminHubConnection"
                     />
                     <MachineDatasCountComponent 
-                        HubConnection="_hubConnection"
+                        AdminHubConnection="_adminHubConnection"
                         IsParentComponentReady="IsComponentReadyTask"
                     />
                 </MudItem>
                 <MudItem xs="7">
                     <MachinesManagementComponent 
                         IsParentComponentReady="IsComponentReadyTask"
+                        MachinesHubConnection="_machinesHubConnection"
                     />
                 </MudItem>
             </MudGrid>

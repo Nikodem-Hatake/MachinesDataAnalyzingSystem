@@ -12,16 +12,21 @@ namespace MachinesDataAnalyzingSystem.ClientWebApp.Components.Pages;
 public partial class Admin(IConfiguration configuration, IJSRuntime JSRuntime, ISnackbar snackbar, 
     IWebAPIService webAPIService, NavigationManager navigationManager) : IAsyncDisposable
 {
-    private HubConnection _hubConnection;
+    private HubConnection _adminHubConnection;
     private bool _isFirstRender = false;
     private TaskCompletionSource<bool> _isComponentReady = new(TaskContinuationOptions.RunContinuationsAsynchronously);
     public Task IsComponentReadyTask => _isComponentReady.Task;
+    private HubConnection _machinesHubConnection;
 
     public async ValueTask DisposeAsync()
     {
-        if(_hubConnection is not null)
+        if(_adminHubConnection is not null)
         {
-            await _hubConnection.DisposeAsync();
+            await _adminHubConnection.DisposeAsync();
+        }
+        if(_machinesHubConnection is not null)
+        {
+            await _machinesHubConnection.DisposeAsync();
         }
     }
 
@@ -38,24 +43,28 @@ public partial class Admin(IConfiguration configuration, IJSRuntime JSRuntime, I
             return;
         }
 
-        _hubConnection = new HubConnectionBuilder()
-            .WithUrl(configuration.GetConnectionString("AdminHub"), options => options.AccessTokenProvider = GetJWTToken)
+        _adminHubConnection = new HubConnectionBuilder()
+            .WithUrl(configuration.GetConnectionString("WebAPI") + "/hubs/admin", options => options.AccessTokenProvider = GetJWTToken)
+            .Build();
+        _machinesHubConnection = new HubConnectionBuilder()
+            .WithUrl(configuration.GetConnectionString("WebAPI") + "/hubs/machines")
             .Build();
         try
         {
-            await _hubConnection.StartAsync();
+            await _adminHubConnection.StartAsync();
+            await _machinesHubConnection.StartAsync();
             if(!await webAPIService.IsJWTTokenExpired())
             {
                 await webAPIService.GetNewJWTToken();
             }
         }
-        catch (HttpRequestException e)
+        catch(HttpRequestException e)
         {
-            if (e.StatusCode is null)
+            if(e.StatusCode is null)
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if (e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized)
             {
                 navigationManager.NavigateTo("/Logout");
             }
@@ -64,7 +73,7 @@ public partial class Admin(IConfiguration configuration, IJSRuntime JSRuntime, I
                 snackbar.Add($"HTTP error with status code: {e.StatusCode.ToString()}", Severity.Error);
             }
         }
-        catch (Exception e)
+        catch(Exception e)
         {
             snackbar.Add($"Error has occured: {e.Message}", Severity.Error);
         }

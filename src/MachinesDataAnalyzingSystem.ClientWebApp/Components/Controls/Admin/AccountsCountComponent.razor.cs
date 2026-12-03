@@ -15,7 +15,7 @@ public partial class AccountsCountComponent(IWebAPIService webAPIService, ISnack
     private AccountsCountResponse _accountsCountResponse = new();
     private string _email = string.Empty;
     [Parameter]
-    public HubConnection HubConnection { get; set; }
+    public HubConnection AdminHubConnection { get; set; }
     [Parameter]
     public Task IsParentComponentReady { get; set; }
 
@@ -104,12 +104,12 @@ public partial class AccountsCountComponent(IWebAPIService webAPIService, ISnack
 
     private void SetHubConnectionMethods()
     {
-        if(HubConnection is null)
+        if(AdminHubConnection is null)
         {
             return;
         }
 
-        HubConnection.On<CountUpdateStatus, CountUpdateStatus>(nameof(IAdminHubClient.AccountsCountUpdated),
+        AdminHubConnection.On<CountUpdateStatus, CountUpdateStatus>(nameof(IAdminHubClient.AccountsCountUpdated),
             (adminCountUpdateStatus, nonAdminCountUpdateStatus) =>
             {
                 _accountsCountResponse.AdminAccountsCount += ((long)adminCountUpdateStatus);

@@ -22,6 +22,7 @@ public class MachineDatasControllerTest
     public MachineDatasControllerTest()
     {
         _machineDatasController = new(_machineDatasServiceMock.Object, _adminHubMock.Object);
+        _adminHubMock.Setup(x => x.Clients.All.MachineDatasCountUpdated(It.IsAny<CountUpdateStatus>()));
     }
 
     #region GetMachineDatasCount
@@ -44,7 +45,6 @@ public class MachineDatasControllerTest
     [Fact]
     public async Task PostMachineDataShouldAddMachineDataSuccessfully()
     {
-        _adminHubMock.Setup(x => x.Clients.All.MachineDatasCountUpdated(It.IsAny<CountUpdateStatus>()));
         _machineDatasServiceMock.Setup(x => x.AddMachineData(It.IsAny<MachineDataDTO>()))
             .ReturnsAsync(true);
 
@@ -56,7 +56,6 @@ public class MachineDatasControllerTest
     [Fact]
     public async Task PostMachineDataShouldNotAddMachineDataForMachineNotFound()
     {
-        _adminHubMock.Setup(x => x.Clients.All.MachineDatasCountUpdated(It.IsAny<CountUpdateStatus>()));
         _machineDatasServiceMock.Setup(x => x.AddMachineData(It.IsAny<MachineDataDTO>()))
             .ReturnsAsync(false);
 

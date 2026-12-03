@@ -25,6 +25,8 @@ services:
     depends_on:
       machinesdataanalyzingsystem.webapi:
         condition: service_started
+      machinesdataanalyzingsystem.datacollector:
+        condition: service_started
     ports:
       - 7191:7191
       - 5145:5145

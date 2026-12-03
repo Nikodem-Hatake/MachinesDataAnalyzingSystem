@@ -31,8 +31,8 @@ public class MachinesServiceTest
             .ReturnsAsync(true);
 
         var result = await _machinesService.AddMachine(machineAddRequest);
-
-        result.Should().BeTrue();
+        result.Should().NotBeNull();
+        result.MachineName.Should().Be(machineAddRequest.MachineName);
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public class MachinesServiceTest
 
         var result = await _machinesService.AddMachine(machineAddRequest);
 
-        result.Should().BeFalse();
+        result.Should().BeNull();
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public class MachinesServiceTest
 
         var result = await _machinesService.AddMachine(machineAddRequest);
 
-        result.Should().BeFalse();
+        result.Should().BeNull();
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class MachinesServiceTest
 
         var result = await _machinesService.AddMachine(machineAddRequest);
 
-        result.Should().BeFalse();
+        result.Should().BeNull();
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class MachinesServiceTest
 
         var result = await _machinesService.AddMachine(machineAddRequest);
 
-        result.Should().BeFalse();
+        result.Should().BeNull();
     }
 
     #endregion
@@ -127,7 +127,9 @@ public class MachinesServiceTest
 
         var result = await _machinesService.EditMachine(machineEditRequest);
 
-        result.Should().BeTrue();
+        result.Should().NotBeNull();
+        result.MachineId.Should().Be(machineEditRequest.MachineId);
+        result.MachineName.Should().Be(machineEditRequest.NewMachineName);
     }
 
     [Fact]
@@ -140,7 +142,7 @@ public class MachinesServiceTest
 
         var result = await _machinesService.EditMachine(machineEditRequest);
 
-        result.Should().BeFalse();
+        result.Should().BeNull();
     }
 
     [Fact]
@@ -153,7 +155,7 @@ public class MachinesServiceTest
 
         var result = await _machinesService.EditMachine(machineEditRequest);
 
-        result.Should().BeFalse();
+        result.Should().BeNull();
     }
 
     [Fact]
@@ -166,7 +168,7 @@ public class MachinesServiceTest
 
         var result = await _machinesService.EditMachine(machineEditRequest);
 
-        result.Should().BeFalse();
+        result.Should().BeNull();
     }
 
     [Fact]
@@ -179,7 +181,7 @@ public class MachinesServiceTest
 
         var result = await _machinesService.EditMachine(machineEditRequest);
 
-        result.Should().BeFalse();
+        result.Should().BeNull();
     }
 
     #endregion

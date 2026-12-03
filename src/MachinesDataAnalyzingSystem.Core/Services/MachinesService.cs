@@ -8,7 +8,7 @@ namespace MachinesDataAnalyzingSystem.Core.Services;
 
 public class MachinesService(IMachinesRepository machinesRepository) : IMachinesService
 {
-    public async Task<bool> AddMachine(MachineAddRequest machineAddRequest)
+    public async Task<MachineResponse?> AddMachine(MachineAddRequest machineAddRequest)
     {
         var machine = new Machine()
         {
@@ -21,10 +21,15 @@ public class MachinesService(IMachinesRepository machinesRepository) : IMachines
         }
         catch(Exception)
         {
-            return false;
+            return null;
         }
 
-        return await machinesRepository.AddMachine(machine);
+        if(!await machinesRepository.AddMachine(machine))
+        {
+            return null;
+        }
+
+        return machine.ToDTO();
     }
 
     public async Task<bool> DeleteMachine(MachineDeleteRequest machineDeleteRequest)
@@ -32,7 +37,7 @@ public class MachinesService(IMachinesRepository machinesRepository) : IMachines
         return await machinesRepository.DeleteMachine(machineDeleteRequest.MachineId);
     }
 
-    public async Task<bool> EditMachine(MachineEditRequest machineEditRequest)
+    public async Task<MachineResponse?> EditMachine(MachineEditRequest machineEditRequest)
     {
         var machine = new Machine()
         {
@@ -46,10 +51,14 @@ public class MachinesService(IMachinesRepository machinesRepository) : IMachines
         }
         catch(Exception)
         {
-            return false;
+            return null;
         }
 
-        return await machinesRepository.EditMachine(machine);
+        if(!await machinesRepository.EditMachine(machine))
+        {
+            return null;
+        }
+        return machine.ToDTO();
     }
 
     public async Task<List<MachineResponse>> GetMachines()

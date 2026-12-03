@@ -1,14 +1,17 @@
-﻿using MachinesDataAnalyzingSystem.Core.ServiceContracts;
+﻿using MachinesDataAnalyzingSystem.Core.Hubs;
+using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+using MachinesDataAnalyzingSystem.Shared.HubClients;
 using MachinesDataAnalyzingSystem.WebAPI.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 
 namespace MachinesDataAnalyzingSystem.WebAPI.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class MachinesController(IMachinesService machinesService) : ControllerBase
+public class MachinesController(IMachinesService machinesService, IHubContext<MachinesHub, IMachinesHubClient> machinesHub) : ControllerBase
 {
     [Authorize(Roles = "admin")]
     [HttpDelete]
@@ -16,6 +19,7 @@ public class MachinesController(IMachinesService machinesService) : ControllerBa
     {
         if(await machinesService.DeleteMachine(machineDeleteRequest))
         {
+            await machinesHub.Clients.All.MachineDeleted(machineDeleteRequest);
             return Ok();
         }
         return BadRequest("Invalid request.");
@@ -39,8 +43,10 @@ public class MachinesController(IMachinesService machinesService) : ControllerBa
     [HttpPost]
     public async Task<IActionResult> PostMachine(MachineAddRequest machineAddRequest)
     {
-        if(await machinesService.AddMachine(machineAddRequest))
+        var machine = await machinesService.AddMachine(machineAddRequest);
+        if(machine is not null)
         {
+            await machinesHub.Clients.All.MachineAdded(machine);
             return Created();
         }
         return BadRequest("Invalid request.");
@@ -50,8 +56,10 @@ public class MachinesController(IMachinesService machinesService) : ControllerBa
     [HttpPut]
     public async Task<IActionResult> PutMachine(MachineEditRequest machineEditRequest)
     {
-        if(await machinesService.EditMachine(machineEditRequest))
+        var machine = await machinesService.EditMachine(machineEditRequest);
+        if(machine is not null)
         {
+            await machinesHub.Clients.All.MachineEdited(machine);
             return Ok();
         }
         return BadRequest("Invalid request");

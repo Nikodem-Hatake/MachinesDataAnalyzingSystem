@@ -42,6 +42,7 @@ public class AccountsControllerTests
             new Mock<IUserConfirmation<ApplicationUser>>().Object);
         _accountsController = new(_signInManagerMock.Object, _userManagerMock.Object,
             _accountsServiceMock.Object, _JWTServiceMock.Object, _adminHubMock.Object);
+        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
     }
 
     #region DeleteAdminRoleFromAccount
@@ -49,7 +50,6 @@ public class AccountsControllerTests
     [Fact]
     public async Task DeleteAdminRoleFromAccountShouldReturnCorrectResponseForCorrectRequest()
     {
-        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
         _userManagerMock.Setup(x => x.FindByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync(_fixture.Create<ApplicationUser>());
         _userManagerMock.Setup(x => x.RemoveFromRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
@@ -63,7 +63,6 @@ public class AccountsControllerTests
     [Fact]
     public async Task DeleteAdminRoleFromAccountShouldReturnBadRequestResponseForUserNotFound()
     {
-        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
         _userManagerMock.Setup(x => x.FindByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync(value: null);
         _userManagerMock.Setup(x => x.RemoveFromRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
@@ -77,7 +76,6 @@ public class AccountsControllerTests
     [Fact]
     public async Task DeleteAdminRoleFromAccountShouldReturnBadRequestResponseForRemovingRoleFailed()
     {
-        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
         _userManagerMock.Setup(x => x.FindByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync(_fixture.Create<ApplicationUser>());
         _userManagerMock.Setup(x => x.RemoveFromRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
@@ -330,7 +328,6 @@ public class AccountsControllerTests
     [Fact]
     public async Task PostRegisterShouldReturnAuthenticationResponseForCorrectRequest()
     {
-        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
         _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
             .ReturnsAsync(IdentityResult.Success);
         _signInManagerMock.Setup(x => x.SignInAsync(It.IsAny<ApplicationUser>(), It.IsAny<bool>()));
@@ -347,7 +344,6 @@ public class AccountsControllerTests
     [Fact]
     public async Task PostRegisterShouldReturnBadRequestResponseForInvalidRequest()
     {
-        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
         _userManagerMock.Setup(x => x.CreateAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
             .ReturnsAsync(IdentityResult.Failed());
         _signInManagerMock.Setup(x => x.SignInAsync(It.IsAny<ApplicationUser>(), It.IsAny<bool>()));
@@ -367,7 +363,6 @@ public class AccountsControllerTests
     [Fact]
     public async Task PutAccountToAdminRoleShouldReturnCorrectResponseForCorrectRequest()
     {
-        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
         _userManagerMock.Setup(x => x.FindByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync(_fixture.Create<ApplicationUser>());
         _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
@@ -381,7 +376,6 @@ public class AccountsControllerTests
     [Fact]
     public async Task PutAccountToAdminRoleShouldReturnBadRequestResponseForUserNotFound()
     {
-        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
         _userManagerMock.Setup(x => x.FindByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync(value: null);
         _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))
@@ -395,7 +389,6 @@ public class AccountsControllerTests
     [Fact]
     public async Task PutAccountToAdminRoleShouldReturnBadRequestResponseForAddingRoleFailed()
     {
-        _adminHubMock.Setup(x => x.Clients.All.AccountsCountUpdated(It.IsAny<CountUpdateStatus>(), It.IsAny<CountUpdateStatus>()));
         _userManagerMock.Setup(x => x.FindByEmailAsync(It.IsAny<string>()))
             .ReturnsAsync(_fixture.Create<ApplicationUser>());
         _userManagerMock.Setup(x => x.AddToRoleAsync(It.IsAny<ApplicationUser>(), It.IsAny<string>()))

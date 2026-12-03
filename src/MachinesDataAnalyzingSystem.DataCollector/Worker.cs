@@ -17,7 +17,6 @@ public class Worker(ILogger<Worker> logger, IMachineDataCollector machineDataCol
             {
                 await queueDataAdder.AddMessage(JsonSerializer.Serialize(data));
             }
-            logger.LogInformation($"Added data to queue at {DateTime.UtcNow.ToString("dd-MM-yyyy HH:mm:ss")}.");
 
             await Task.Delay(1500);
         }
