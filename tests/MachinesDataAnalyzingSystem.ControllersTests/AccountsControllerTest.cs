@@ -19,7 +19,7 @@ using System.Security.Claims;
 
 namespace MachinesDataAnalyzingSystem.ControllersTests;
 
-public class AccountsControllerTests
+public class AccountsControllerTest
 {
     private readonly AccountsController _accountsController;
     private readonly Mock<IAccountsService> _accountsServiceMock = new();
@@ -29,7 +29,7 @@ public class AccountsControllerTests
     private readonly Mock<SignInManager<ApplicationUser>> _signInManagerMock;
     private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
 
-    public AccountsControllerTests()
+    public AccountsControllerTest()
     {
         _userManagerMock = new(new Mock<IUserStore<ApplicationUser>>().Object,
             null, new Mock<IPasswordHasher<ApplicationUser>>().Object,

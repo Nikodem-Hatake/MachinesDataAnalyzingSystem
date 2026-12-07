@@ -2,7 +2,7 @@
 using FluentAssertions;
 using MachinesDataAnalyzingSystem.Core.Hubs;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
-using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+using MachinesDataAnalyzingSystem.Shared.DTO.Machines;
 using MachinesDataAnalyzingSystem.Shared.HubClients;
 using MachinesDataAnalyzingSystem.WebAPI.Controllers;
 using Microsoft.AspNetCore.SignalR;

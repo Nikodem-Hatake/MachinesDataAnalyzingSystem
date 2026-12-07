@@ -4,7 +4,7 @@ using MachinesDataAnalyzingSystem.Core.Domain.Entities;
 using MachinesDataAnalyzingSystem.Core.Domain.RepositoryContracts;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Core.Services;
-using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+using MachinesDataAnalyzingSystem.Shared.DTO.Machines;
 using Moq;
 
 namespace MachinesDataAnalyzingSystem.ServiceTests;

@@ -2,13 +2,14 @@
 using FluentAssertions;
 using MachinesDataAnalyzingSystem.Core.Domain.Entities;
 using MachinesDataAnalyzingSystem.Shared;
-using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+using MachinesDataAnalyzingSystem.Shared.DTO.Machines;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace MachinesDataAnalyzingSystem.IntegrationTests;
 
+[TestCaseOrderer(ordererTypeName: "MachinesDataAnalyzingSystem.IntegrationTests.Orderers.AlphabeticalOrderer",
+    ordererAssemblyName: "MachinesDataAnalyzingSystem.IntegrationTests")]
 public class MachinesControllerIntegrationTest(WebAPIWebApplicationFactory webAPIWebApplicationFactory)
     : BaseIntegrationTest(webAPIWebApplicationFactory)
 {

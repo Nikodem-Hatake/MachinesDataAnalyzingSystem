@@ -2,7 +2,7 @@
 using MachinesDataAnalyzingSystem.Core.Domain.RepositoryContracts;
 using MachinesDataAnalyzingSystem.Core.Helpers;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
-using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+using MachinesDataAnalyzingSystem.Shared.DTO.Machines;
 
 namespace MachinesDataAnalyzingSystem.Core.Services;
 

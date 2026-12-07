@@ -1,4 +1,4 @@
-﻿using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+﻿using MachinesDataAnalyzingSystem.Shared.DTO.Machines;
 using System.ComponentModel.DataAnnotations;
 
 namespace MachinesDataAnalyzingSystem.Core.Domain.Entities;

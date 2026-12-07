@@ -5,10 +5,11 @@ using MachinesDataAnalyzingSystem.Shared;
 using MachinesDataAnalyzingSystem.Shared.DTO.MachineDatas;
 using Microsoft.EntityFrameworkCore;
 using System.Net;
-using System.Net.Http.Json;
 
 namespace MachinesDataAnalyzingSystem.IntegrationTests;
 
+[TestCaseOrderer(ordererTypeName: "MachinesDataAnalyzingSystem.IntegrationTests.Orderers.AlphabeticalOrderer",
+    ordererAssemblyName: "MachinesDataAnalyzingSystem.IntegrationTests")]
 public class MachineDatasControllerIntegrationTest(WebAPIWebApplicationFactory webAPIWebApplicationFactory)
     : BaseIntegrationTest(webAPIWebApplicationFactory)
 {

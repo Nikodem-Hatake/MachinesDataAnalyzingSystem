@@ -1,6 +1,6 @@
 ﻿using MachinesDataAnalyzingSystem.DataCollector.ServiceContracts;
 using MachinesDataAnalyzingSystem.Shared;
-using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+using MachinesDataAnalyzingSystem.Shared.DTO.Machines;
 using MachinesDataAnalyzingSystem.Shared.DTO.MachineDatas;
 using MachinesDataAnalyzingSystem.Shared.HubClients;
 using Microsoft.AspNetCore.SignalR.Client;

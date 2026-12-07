@@ -1,4 +1,4 @@
-﻿namespace MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+﻿namespace MachinesDataAnalyzingSystem.Shared.DTO.Machines;
 
 public class MachineResponse
 {

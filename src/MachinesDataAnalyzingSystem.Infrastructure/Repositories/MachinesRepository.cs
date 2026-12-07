@@ -35,12 +35,12 @@ public class MachinesRepository(IDbContextFactory<ApplicationDbContext> dbContex
     public async Task<bool> EditMachine(Machine machine)
     {
         using var dbContext = await dbContextBuilder.CreateDbContextAsync();
-        if((await dbContext.Machines.FirstOrDefaultAsync(x => x.Id == machine.Id)) is null)
+        var machineToEdit = await dbContext.Machines.FirstOrDefaultAsync(x => x.Id == machine.Id);
+        if(machineToEdit is null)
         {
             return false;
         }
 
-        var machineToEdit = await dbContext.Machines.FirstAsync(x => x.Id == machine.Id);
         machineToEdit.Name = machine.Name;
         dbContext.Machines.Update(machineToEdit);
         await dbContext.SaveChangesAsync();

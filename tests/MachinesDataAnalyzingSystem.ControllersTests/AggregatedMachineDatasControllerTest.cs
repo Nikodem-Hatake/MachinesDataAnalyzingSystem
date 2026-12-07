@@ -2,7 +2,7 @@
 using FluentAssertions;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Shared.DTO.AggregatedMachineDatas;
-using MachinesDataAnalyzingSystem.Shared.DTO.Machine;
+using MachinesDataAnalyzingSystem.Shared.DTO.Machines;
 using MachinesDataAnalyzingSystem.Shared.Enums;
 using MachinesDataAnalyzingSystem.WebAPI.Controllers;
 using Moq;

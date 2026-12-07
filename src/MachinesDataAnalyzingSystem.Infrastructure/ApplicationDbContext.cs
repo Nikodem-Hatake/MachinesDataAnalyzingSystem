@@ -9,6 +9,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
     public DbSet <AggregatedMachineData> AggregatedMachineDatas { get; set; }
+    public DbSet <ErrorReport> ErrorReports { get; set; }
     public DbSet <MachineData> MachineDatas { get; set; }
     public DbSet <Machine> Machines { get; set; }
 

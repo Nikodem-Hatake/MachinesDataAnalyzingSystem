@@ -110,13 +110,15 @@ builder.Services.AddStackExchangeRedisCache(options =>
     options.Configuration = builder.Configuration.GetConnectionString("CacheServer");
 });
 
-builder.Services.AddScoped<IJWTService, JWTService>();
 builder.Services.AddScoped<IAccountsRepository, AccountsRepository>();
 builder.Services.AddScoped<IAggregatedMachineDatasRepository, AggregatedMachineDatasRepository>();
+builder.Services.AddScoped<IErrorReportsRepository, ErrorReportsRepository>();
 builder.Services.AddScoped<IMachineDatasRepository, MachineDatasRepository>();
 builder.Services.AddScoped<IMachinesRepository, MachinesRepository>();
 builder.Services.AddScoped<IAccountsService, AccountsService>();
 builder.Services.AddScoped<IAggregatedMachineDatasService, AggregatedMachineDatasService>();
+builder.Services.AddScoped<IErrorReportsService, ErrorReportsService>();
+builder.Services.AddScoped<IJWTService, JWTService>();
 builder.Services.AddScoped<IMachineDatasService, MachineDatasService>();
 builder.Services.AddScoped<IMachinesService, MachinesService>();
 
