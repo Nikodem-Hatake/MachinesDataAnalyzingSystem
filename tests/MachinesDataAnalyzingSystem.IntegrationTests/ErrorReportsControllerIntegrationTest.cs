@@ -11,16 +11,46 @@ namespace MachinesDataAnalyzingSystem.IntegrationTests;
 
 [TestCaseOrderer(ordererTypeName: "MachinesDataAnalyzingSystem.IntegrationTests.Orderers.AlphabeticalOrderer",
     ordererAssemblyName: "MachinesDataAnalyzingSystem.IntegrationTests")]
-public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory webAPIWebApplicationFactory)
-    : BaseIntegrationTest(webAPIWebApplicationFactory)
+public class ErrorReportsControllerIntegrationTest : BaseIntegrationTest
 {
-    public async Task<Guid> AddUnacceptedErrorReportToDatabase()
+    private static bool _isErrorReportsAdded = false;
+
+    public ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory webAPIWebApplicationFactory)
+        : base(webAPIWebApplicationFactory)
+    {
+        if(_isErrorReportsAdded)
+        {
+            return;
+        }
+
+        //Fill database with some error reports.
+        for(int i = 0; i < 25; ++i)
+        {
+            AddErrorReportToDatabase(false).Wait();
+        }
+
+        _isErrorReportsAdded = true;
+    }
+
+    public async Task<Guid> AddErrorReportToDatabase(bool isAccepted)
     {
         var errorReport = _fixture.Create<ErrorReport>();
-        errorReport.ErrorReportStatus = ErrorReportStatus.waitingForAcceptation;
+        errorReport.MachineId = await GetValidMachineId();
         using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        await GetValidTestAdminAuthenticationResponse();    //Ensures that admin user is created.
-        errorReport.AdminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        await GetValidTestUserAuthenticationResponse(); //Ensures that user is created.
+        errorReport.UserId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        if(isAccepted)
+        {
+            await GetValidTestUserAuthenticationResponse(); //Ensures that user is created.
+            errorReport.AdminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+            errorReport.ErrorReportStatus = ErrorReportStatus.accepted;
+        }
+        else
+        {
+            errorReport.AdminId = null;
+            errorReport.ErrorReportStatus = ErrorReportStatus.waitingForAcceptation;
+        }
+
         if(await dbContext.ErrorReports.ContainsAsync(errorReport))
         {
             return errorReport.Id;
@@ -40,9 +70,9 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     #region GetErrorReportsAcceptedByAdmin
 
     [Fact]
-    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsForCorrectRequest()
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByIdAscendingForCorrectRequest()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0/_/True");
         request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
 
         var response = await _client.SendAsync(request);
@@ -51,15 +81,284 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
         var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
         using var dbContext = await _dbContextFactory.CreateDbContextAsync();
         var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
-        var errorReportsFromDB = await dbContext.ErrorReports.Where(x => x.AdminId == adminId)
-            .Skip(0).Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE).ToListAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderBy(x => x.Id)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByIdDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0/_/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderByDescending(x => x.Id)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByDescriptionAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.Description)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderBy(x => x.Description)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByDescriptionDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.Description)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderByDescending(x => x.Description)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByErrorReportStatusAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.ErrorReportStatus)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderBy(x => x.ErrorReportStatus)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByErrorReportStatusDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.ErrorReportStatus)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderByDescending(x => x.ErrorReportStatus)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByMachineNameAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.MachineName)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderBy(x => x.Machine.Name)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByMachineNameDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.MachineName)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderByDescending(x => x.Machine.Name)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByMessageSendedBackAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.MessageSendedBack)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderBy(x => x.MessageSendedBack)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByMessageSendedBackDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.MessageSendedBack)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderByDescending(x => x.MessageSendedBack)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByUserEmailAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.UserEmail)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderBy(x => x.User.Email)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsAcceptedByAdminShouldReturnErrorReportsOrderedByUserEmailDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/accepted/0/{
+            nameof(ErrorReportThatIsAcceptedResponse.UserEmail)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var adminId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_ADMIN_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.AdminId == adminId)
+            .OrderByDescending(x => x.User.Email)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
         errorReportsFromDB.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
     }
 
     [Fact]
     public async Task GetErrorReportsAcceptedByAdminShouldReturnUnauthorizedStatusCodeForNoAuthorization()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0/_/True");
 
         var response = await _client.SendAsync(request);
 
@@ -69,7 +368,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task GetErrorReportsAcceptedByAdminShouldReturnUnauthorizedStatusCodeForInvalidJWTToken()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0/_/True");
         request.Headers.Authorization = new("Bearer", "");
 
         var response = await _client.SendAsync(request);
@@ -80,7 +379,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task GetErrorReportsAcceptedByAdminShouldReturnForbiddenStatusCodeForJWTTokenWithoutAdminRole()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/accepted/0/_/True");
         request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
 
         var response = await _client.SendAsync(request);
@@ -92,9 +391,9 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     #region GetErrorReportsForUser
 
     [Fact]
-    public async Task GetErrorReportsForUserShouldReturnErrorReportsForCorrectRequest()
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByIdAscendingForCorrectRequest()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/forUser/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/forUser/0/_/True");
         request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
 
         var response = await _client.SendAsync(request);
@@ -103,15 +402,236 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
         var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
         using var dbContext = await _dbContextFactory.CreateDbContextAsync();
         var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
-        var errorReportsFromDB = await dbContext.ErrorReports.Where(x => x.UserId == userId)
-            .Skip(0).Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE).ToListAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderBy(x => x.Id)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByIdDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/forUser/0/_/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.Id)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByDescriptionAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/forUser/0/{
+            nameof(ErrorReportForUserResponse.Description)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderBy(x => x.Description)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByDescriptionDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/forUser/0/{
+            nameof(ErrorReportForUserResponse.Description)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.Description)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByErrorReportStatusAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/forUser/0/{
+            nameof(ErrorReportForUserResponse.ErrorReportStatus)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderBy(x => x.ErrorReportStatus)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByErrorReportStatusDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/forUser/0/{
+            nameof(ErrorReportForUserResponse.ErrorReportStatus)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.ErrorReportStatus)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByMachineNameAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/forUser/0/{
+            nameof(ErrorReportForUserResponse.MachineName)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderBy(x => x.Machine.Name)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByMachineNameDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/forUser/0/{
+            nameof(ErrorReportForUserResponse.MachineName)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.Machine.Name)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByMessageSendedBackAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/forUser/0/{
+            nameof(ErrorReportForUserResponse.MessageSendedBack)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderBy(x => x.MessageSendedBack)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsForUserShouldReturnErrorReportsOrderedByMessageSendedBackDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/forUser/0/{
+            nameof(ErrorReportForUserResponse.MessageSendedBack)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportForUserResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var userId = (await dbContext.Users.FirstAsync(x => x.Email == VALID_TEST_USER_EMAIL)).Id;
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.MessageSendedBack)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
         errorReportsFromDB.Select(x => x.ToErrorReportForUserResponse()).ToList().Should().BeEquivalentTo(errorReports);
     }
 
     [Fact]
     public async Task GetErrorReportsForUserShouldReturnUnauthorizedStatusCodeForNoAuthorization()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/forUser/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/forUser/0/_/True");
 
         var response = await _client.SendAsync(request);
 
@@ -121,7 +641,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task GetErrorReportsForUserShouldReturnUnauthorizedStatusCodeForInvalidJWTToken()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/forUser/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/forUser/0/_/True");
         request.Headers.Authorization = new("Bearer", "");
 
         var response = await _client.SendAsync(request);
@@ -133,9 +653,9 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     #region GetErrorReportsThatAreNotAccepted
 
     [Fact]
-    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsForCorrectRequest()
+    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsOrderedByIdAscendingForCorrectRequest()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0/_/True");
         request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
 
         var response = await _client.SendAsync(request);
@@ -143,15 +663,181 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
         response.EnsureSuccessStatusCode();
         var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsNotAcceptedResponse>>();
         using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        var errorReportsFromDB = await dbContext.ErrorReports.Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
-            .Skip(0).Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE).ToListAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
+            .OrderBy(x => x.Id)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsOrderedByIdDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0/_/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsNotAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
+            .OrderByDescending(x => x.Id)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsOrderedByDescriptionAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/notAccepted/0/{
+            nameof(ErrorReportThatIsNotAcceptedResponse.Description)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsNotAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
+            .OrderBy(x => x.Description)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsOrderedByDescriptionDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/notAccepted/0/{
+            nameof(ErrorReportThatIsNotAcceptedResponse.Description)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsNotAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
+            .OrderByDescending(x => x.Description)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsOrderedByMachineNameAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/notAccepted/0/{
+            nameof(ErrorReportThatIsNotAcceptedResponse.MachineName)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsNotAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
+            .OrderBy(x => x.Machine.Name)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsOrderedByMachineNameDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/notAccepted/0/{
+            nameof(ErrorReportThatIsNotAcceptedResponse.MachineName)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsNotAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
+            .OrderByDescending(x => x.Machine.Name)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsOrderedByUserEmailAscendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/notAccepted/0/{
+            nameof(ErrorReportThatIsNotAcceptedResponse.UserEmail)}/True");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsNotAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
+            .OrderBy(x => x.User.Email)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
+        errorReportsFromDB.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
+    }
+
+    [Fact]
+    public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsOrderedByUserEmailDescendingForCorrectRequest()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/errorReports/notAccepted/0/{
+            nameof(ErrorReportThatIsNotAcceptedResponse.UserEmail)}/False");
+        request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
+
+        var response = await _client.SendAsync(request);
+
+        response.EnsureSuccessStatusCode();
+        var errorReports = await response.Content.ReadFromJsonAsync<List<ErrorReportThatIsNotAcceptedResponse>>();
+        using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        var errorReportsFromDB = await dbContext.ErrorReports
+            .Include(x => x.Machine)
+            .Include(x => x.User)
+            .Where(x => x.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
+            .OrderByDescending(x => x.User.Email)
+            .Skip(0)
+            .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
+            .ToListAsync();
         errorReportsFromDB.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList().Should().BeEquivalentTo(errorReports);
     }
 
     [Fact]
     public async Task GetErrorReportsThatAreNotAcceptedShouldReturnUnauthorizedStatusCodeForNoAuthorization()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0/_/True");
 
         var response = await _client.SendAsync(request);
 
@@ -161,7 +847,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task GetErrorReportsThatAreNotAcceptedShouldReturnUnauthorizedStatusCodeForInvalidJWTToken()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0/_/True");
         request.Headers.Authorization = new("Bearer", "");
 
         var response = await _client.SendAsync(request);
@@ -172,7 +858,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task GetErrorReportsThatAreNotAcceptedShouldReturnForbiddenStatusCodeForJWTTokenWithoutAdminRole()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/api/errorReports/notAccepted/0/_/True");
         request.Headers.Authorization = new("Bearer", (await GetValidTestUserAuthenticationResponse()).JWTToken);
 
         var response = await _client.SendAsync(request);
@@ -433,7 +1119,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task PutAcceptErrorReportShouldAcceptErrorReportForCorrectRequest()
     {
-        var errorReportId = await AddUnacceptedErrorReportToDatabase();
+        var errorReportId = await AddErrorReportToDatabase(false);
         var request = new HttpRequestMessage(HttpMethod.Put, "/api/errorReports/accept");
         request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
         request.Content = JsonContent.Create<ErrorReportAcceptRequest>(new()
@@ -517,7 +1203,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task PutEditErrorReportShouldEditErrorReportInDatabaseForCorrectRequest()
     {
-        var errorReportId = await AddUnacceptedErrorReportToDatabase();
+        var errorReportId = await AddErrorReportToDatabase(true);
         var messageSendedBack = nameof(PutEditErrorReportShouldEditErrorReportInDatabaseForCorrectRequest) + _fixture.Create<string>();
         var request = new HttpRequestMessage(HttpMethod.Put, "/api/errorReports");
         request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
@@ -540,7 +1226,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task PutEditErrorReportShouldReturnBadRequestStatusCodeForInvalidMessageSendedBackWithoutEditingErrorReportInDatabase()
     {
-        var errorReportId = await AddUnacceptedErrorReportToDatabase();
+        var errorReportId = await AddErrorReportToDatabase(true);
         var messageSendedBack = new string('A', 5001);
         var request = new HttpRequestMessage(HttpMethod.Put, "/api/errorReports");
         request.Headers.Authorization = new("Bearer", (await GetValidTestAdminAuthenticationResponse()).JWTToken);
@@ -563,7 +1249,7 @@ public class ErrorReportsControllerIntegrationTest(WebAPIWebApplicationFactory w
     [Fact]
     public async Task PutEditErrorReportShouldReturnBadRequestStatusCodeForInvalidErrorReportStatusWithoutEditingErrorReportInDatabase()
     {
-        var errorReportId = await AddUnacceptedErrorReportToDatabase();
+        var errorReportId = await AddErrorReportToDatabase(true);
         var messageSendedBack = 
             nameof(PutEditErrorReportShouldReturnBadRequestStatusCodeForInvalidErrorReportStatusWithoutEditingErrorReportInDatabase)
             + _fixture.Create<string>();

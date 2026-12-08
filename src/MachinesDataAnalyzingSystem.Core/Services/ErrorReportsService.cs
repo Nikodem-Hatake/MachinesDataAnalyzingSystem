@@ -9,7 +9,7 @@ namespace MachinesDataAnalyzingSystem.Core.Services;
 
 public class ErrorReportsService(IErrorReportsRepository errorReportsRepository) : IErrorReportsService
 {
-    public async Task<bool> AcceptErrorReport(ErrorReportAcceptRequest errorReportAcceptRequest, Guid adminId)
+    public async Task<Guid?> AcceptErrorReport(ErrorReportAcceptRequest errorReportAcceptRequest, Guid adminId)
     {
         return await errorReportsRepository.AcceptErrorReport(errorReportAcceptRequest.ErrorReportId, adminId);
     }
@@ -38,32 +38,67 @@ public class ErrorReportsService(IErrorReportsRepository errorReportsRepository)
         return await errorReportsRepository.AddErrorReport(errorReport);
     }
 
-    public async Task<bool> EditErrorReport(ErrorReportEditRequest errorReportEditRequest, Guid adminId)
+    public async Task<Guid?> EditErrorReport(ErrorReportEditRequest errorReportEditRequest, Guid adminId)
     {
         if(errorReportEditRequest.ErrorReportStatus == ErrorReportStatus.waitingForAcceptation)
         {
-            return false;
+            return null;
         }
 
         return await errorReportsRepository.EditErrorReport(errorReportEditRequest.ErrorReportId, 
             errorReportEditRequest.ErrorReportStatus, errorReportEditRequest.MessageSendedBack, adminId);
     }
 
-    public async Task<List<ErrorReportThatIsAcceptedResponse>> GetErrorReportsAcceptedByAdmin(Guid adminId, int howMuchToSkip)
+    public async Task<List<ErrorReportThatIsAcceptedResponse>> GetErrorReportsAcceptedByAdmin
+        (Guid adminId, int howMuchToSkip, string sortBy, bool ascending)
     {
-        var errorReports = await errorReportsRepository.GetErrorReportsAcceptedByAdmin(adminId, howMuchToSkip);
+        var errorReports = sortBy switch
+        {
+            nameof(ErrorReportThatIsAcceptedResponse.Description) => await errorReportsRepository.GetErrorReportsAcceptedByAdmin<string>
+                (adminId, howMuchToSkip, x => x.Description, ascending),
+            nameof(ErrorReportThatIsAcceptedResponse.ErrorReportStatus) => await errorReportsRepository.GetErrorReportsAcceptedByAdmin
+                <ErrorReportStatus>(adminId, howMuchToSkip, x => x.ErrorReportStatus, ascending),
+            nameof(ErrorReportThatIsAcceptedResponse.MachineName) => await errorReportsRepository.GetErrorReportsAcceptedByAdmin<string>
+                (adminId, howMuchToSkip, x => x.Machine.Name, ascending),
+            nameof(ErrorReportThatIsAcceptedResponse.MessageSendedBack) => await errorReportsRepository.GetErrorReportsAcceptedByAdmin<string>
+                (adminId, howMuchToSkip, x => x.MessageSendedBack, ascending),
+            nameof(ErrorReportThatIsAcceptedResponse.UserEmail) => await errorReportsRepository.GetErrorReportsAcceptedByAdmin<string>
+                (adminId, howMuchToSkip, x => x.User.Email, ascending),
+            _ => await errorReportsRepository.GetErrorReportsAcceptedByAdmin<Guid>(adminId, howMuchToSkip, x => x.Id, ascending)
+        };
         return errorReports.Select(x => x.ToErrorReportThatIsAcceptedResponse()).ToList();
     }
 
-    public async Task<List<ErrorReportForUserResponse>> GetErrorReportsForUser(Guid userId, int howMuchToSkip)
+    public async Task<List<ErrorReportForUserResponse>> GetErrorReportsForUser(Guid userId, int howMuchToSkip, string sortBy, bool ascending)
     {
-        var errorReports = await errorReportsRepository.GetErrorReportsForUser(userId, howMuchToSkip);
+        var errorReports = sortBy switch
+        {
+            nameof(ErrorReportForUserResponse.Description) => await errorReportsRepository.GetErrorReportsForUser<string>
+                (userId, howMuchToSkip, x => x.Description, ascending),
+            nameof(ErrorReportForUserResponse.ErrorReportStatus) => await errorReportsRepository.GetErrorReportsForUser
+                <ErrorReportStatus>(userId, howMuchToSkip, x => x.ErrorReportStatus, ascending),
+            nameof(ErrorReportForUserResponse.MachineName) => await errorReportsRepository.GetErrorReportsForUser<string>
+                (userId, howMuchToSkip, x => x.Machine.Name, ascending),
+            nameof(ErrorReportForUserResponse.MessageSendedBack) => await errorReportsRepository.GetErrorReportsForUser<string>
+                (userId, howMuchToSkip, x => x.MessageSendedBack, ascending),
+            _ => await errorReportsRepository.GetErrorReportsForUser<Guid>(userId, howMuchToSkip, x => x.Id, ascending)
+        };
         return errorReports.Select(x => x.ToErrorReportForUserResponse()).ToList();
     }
 
-    public async Task<List<ErrorReportThatIsNotAcceptedResponse>> GetErrorReportsThatAreNotAccepted(int howMuchToSkip)
+    public async Task<List<ErrorReportThatIsNotAcceptedResponse>> GetErrorReportsThatAreNotAccepted
+        (int howMuchToSkip, string sortBy, bool ascending)
     {
-        var errorReports = await errorReportsRepository.GetErrorReportsThatAreNotAccepted(howMuchToSkip);
+        var errorReports = sortBy switch
+        {
+            nameof(ErrorReportThatIsNotAcceptedResponse.Description) => await errorReportsRepository.GetErrorReportsThatAreNotAccepted<string>
+                (howMuchToSkip, x => x.Description, ascending),
+            nameof(ErrorReportThatIsNotAcceptedResponse.MachineName) => await errorReportsRepository.GetErrorReportsThatAreNotAccepted<string>
+                (howMuchToSkip, x => x.Machine.Name, ascending),
+            nameof(ErrorReportThatIsNotAcceptedResponse.UserEmail) => await errorReportsRepository.GetErrorReportsThatAreNotAccepted<string>
+                (howMuchToSkip, x => x.User.Email, ascending),
+            _ => await errorReportsRepository.GetErrorReportsThatAreNotAccepted<Guid>(howMuchToSkip, x => x.Id, ascending)
+        };
         return errorReports.Select(x => x.ToErrorReportThatIsNotAcceptedResponse()).ToList();
     }
 

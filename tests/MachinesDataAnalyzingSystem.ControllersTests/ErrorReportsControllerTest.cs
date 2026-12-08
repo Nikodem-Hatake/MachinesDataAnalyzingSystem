@@ -1,10 +1,11 @@
 ﻿using AutoFixture;
 using FluentAssertions;
-using MachinesDataAnalyzingSystem.Core.Domain.Identity;
+using MachinesDataAnalyzingSystem.Core.Hubs;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Shared.DTO.ErrorReports;
+using MachinesDataAnalyzingSystem.Shared.HubClients;
 using MachinesDataAnalyzingSystem.WebAPI.Controllers;
-using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
 using Moq;
 
 namespace MachinesDataAnalyzingSystem.ControllersTests;
@@ -12,18 +13,13 @@ namespace MachinesDataAnalyzingSystem.ControllersTests;
 public class ErrorReportsControllerTest
 {
     private readonly ErrorReportsController _errorReportsController;
+    private readonly Mock<IHubContext<ErrorReportsForUserHub, IErrorReportsForUserHubClient>> _errorReportsHubMock = new();
     private readonly Mock<IErrorReportsService> _errorReportsServiceMock = new();
     private readonly Fixture _fixture = new();
-    private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
 
     public ErrorReportsControllerTest()
     {
-        _userManagerMock = new(new Mock<IUserStore<ApplicationUser>>().Object,
-            null, new Mock<IPasswordHasher<ApplicationUser>>().Object,
-            new List<IUserValidator<ApplicationUser>> { new UserValidator<ApplicationUser>() },
-            new List<IPasswordValidator<ApplicationUser>> { new PasswordValidator<ApplicationUser>() },
-            null, null, null, null);
-        _errorReportsController = new(_errorReportsServiceMock.Object, _userManagerMock.Object);
+        _errorReportsController = new(_errorReportsHubMock.Object, _errorReportsServiceMock.Object);
     }
 
     #region GetErrorReportsThatAreNotAccepted
@@ -32,10 +28,11 @@ public class ErrorReportsControllerTest
     public async Task GetErrorReportsThatAreNotAcceptedShouldReturnErrorReportsFromService()
     {
         var errorReports = _fixture.Create<List<ErrorReportThatIsNotAcceptedResponse>>();
-        _errorReportsServiceMock.Setup(x => x.GetErrorReportsThatAreNotAccepted(It.IsAny<int>()))
+        _errorReportsServiceMock.Setup(x => x.GetErrorReportsThatAreNotAccepted(It.IsAny<int>(), It.IsAny<string>(), It.IsAny<bool>()))
             .ReturnsAsync(errorReports);
 
-        var result = await _errorReportsController.GetErrorReportsThatAreNotAccepted(_fixture.Create<int>());
+        var result = await _errorReportsController.GetErrorReportsThatAreNotAccepted(_fixture.Create<int>(),
+            _fixture.Create<string>(), _fixture.Create<bool>());
 
         result.Value.Should().BeEquivalentTo(errorReports);
     }

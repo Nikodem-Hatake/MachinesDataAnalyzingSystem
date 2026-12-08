@@ -50,6 +50,8 @@ public class MachinesRepository(IDbContextFactory<ApplicationDbContext> dbContex
     public async Task<List<Machine>> GetMachines()
     {
         using var dbContext = await dbContextBuilder.CreateDbContextAsync();
-        return await dbContext.Machines.ToListAsync();
+        return await dbContext.Machines
+            .AsNoTracking()
+            .ToListAsync();
     }
 }

@@ -1,0 +1,20 @@
+﻿@page "/reportError"
+
+<PageTitle>Report error</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <MudGrid class="mt-5" Spacing="5">
+            <MudItem xs="12">
+                <ErrorsReportedForUserTableComponent/>
+            </MudItem>
+        </MudGrid>
+    </Authorized>
+    <Authorizing></Authorizing>
+    <NotAuthorized>
+        @if(_isFirstRender)
+        {
+            <RedirectToComponent Url="/Login" />
+        }
+    </NotAuthorized>
+</AuthorizeView>

@@ -1,0 +1,22 @@
+﻿<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Report error</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField
+            @bind-Value="_description"
+            Label="Description"
+            Required="true"
+        />
+        <MudSelect @bind-Value="_selectedMachine" Label="Select machine" Required="true">
+            @foreach(var machine in _machines)
+            {
+                <MudSelectItem Value="@machine">@machine.MachineName</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton OnClick="async() => await ReportError()">Report</MudButton>
+    </DialogActions>
+</MudDialog>

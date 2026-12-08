@@ -25,7 +25,9 @@ public class AggregatedMachineDatasRepository(IDbContextFactory<ApplicationDbCon
         DateTime startDate, HowLongIsAggregatedMachineData howLong)
     {
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        return await dbContext.AggregatedMachineDatas.Where
-            (x => x.MachineId == machineId && x.StartDate == startDate && x.HowLongIsAggregatedMachineData == howLong).FirstOrDefaultAsync();
+        return await dbContext.AggregatedMachineDatas
+            .AsNoTracking()
+            .Where(x => x.MachineId == machineId && x.StartDate == startDate && x.HowLongIsAggregatedMachineData == howLong)
+            .FirstOrDefaultAsync();
     }
 }

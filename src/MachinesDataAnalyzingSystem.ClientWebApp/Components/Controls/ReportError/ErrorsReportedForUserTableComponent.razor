@@ -1,0 +1,28 @@
+﻿@using MachinesDataAnalyzingSystem.Shared.DTO.ErrorReports
+
+<MudTable Dense="true" @ref="_table" ServerData="ServerReload">
+    <ToolBarContent>
+        <MudText Typo="Typo.h5">Errors reported</MudText>
+        <MudSpacer/>
+        <MudButton OnClick="async () => await ReportError()" Variant="Variant.Filled">Report error</MudButton>
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportForUserResponse.ErrorReportId)" T="ErrorReportForUserResponse">Id</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportForUserResponse.Description)" T="ErrorReportForUserResponse">Description</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportForUserResponse.MachineName)" T="ErrorReportForUserResponse">Machine</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportForUserResponse.ErrorReportStatus)" T="ErrorReportForUserResponse">Status</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportForUserResponse.MessageSendedBack)" T="ErrorReportForUserResponse">Message sended back</MudTableSortLabel></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.ErrorReportId</MudTd>
+        <MudTd>@context.Description</MudTd>
+        <MudTd>@context.MachineName</MudTd>
+        <MudTd>@context.ErrorReportStatus</MudTd>
+        <MudTd>@context.MessageSendedBack</MudTd>
+    </RowTemplate>
+    <PagerContent>
+        <MudTablePager 
+            HideRowsPerPage="true"
+        />
+    </PagerContent>
+</MudTable>

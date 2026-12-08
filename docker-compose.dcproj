@@ -17,9 +17,12 @@
     <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Controls\Admin\AccountsCountComponent.razor.cs" />
     <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Controls\Admin\MachineDatasCountComponent.razor.cs" />
     <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Controls\Admin\MachinesManagementComponent.razor.cs" />
+    <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Controls\ReportError\ErrorsReportedForUserTableComponent.razor.cs" />
+    <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Dialogs\ReportErrorDialogComponent.razor.cs" />
     <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Pages\Account\Login.razor.cs" />
     <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Pages\Account\Register.razor.cs" />
     <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Pages\Admin.razor.cs" />
     <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Pages\Home.razor.cs" />
+    <None Include="src\MachinesDataAnalyzingSystem.ClientWebApp\Components\Pages\ReportError.razor.cs" />
   </ItemGroup>
 </Project>

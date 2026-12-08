@@ -1,21 +1,28 @@
-﻿using MachinesDataAnalyzingSystem.Shared.DTO.ErrorReports;
+﻿using MachinesDataAnalyzingSystem.Core.Domain.Identity;
+using MachinesDataAnalyzingSystem.Shared.DTO.ErrorReports;
 using MachinesDataAnalyzingSystem.Shared.Enums;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace MachinesDataAnalyzingSystem.Core.Domain.Entities;
 
 public class ErrorReport
 {
     public Guid? AdminId { get; set; }
-    [Length(10, 2500)]
+    [MaxLength(2500)]
+    [MinLength(10)]
     [Required]
     public string Description { get; set; }
     public ErrorReportStatus ErrorReportStatus { get; set; }
     [Key]
     public Guid Id { get; set; }
+    public Machine Machine { get; set; }
+    [ForeignKey("Machine")]
     public Guid MachineId { get; set; }
     [MaxLength(2500)]
     public string? MessageSendedBack { get; set; }
+    public ApplicationUser User { get; set; }
+    [ForeignKey("User")]
     public Guid UserId { get; set; }
 
     public ErrorReportForUserResponse ToErrorReportForUserResponse()
@@ -25,8 +32,8 @@ public class ErrorReport
             Description = Description,
             ErrorReportId = Id,
             ErrorReportStatus = ErrorReportStatus,
-            MachineId = MachineId,
-            MessageSendedBack = MessageSendedBack,
+            MachineName = Machine.Name,
+            MessageSendedBack = MessageSendedBack
         };
     }
 
@@ -37,9 +44,9 @@ public class ErrorReport
             Description = Description,
             ErrorReportId = Id,
             ErrorReportStatus = ErrorReportStatus,
-            MachineId = MachineId,
+            MachineName = Machine.Name,
             MessageSendedBack = MessageSendedBack,
-            UserId = UserId
+            UserEmail = User.Email
         };
     }
 
@@ -49,8 +56,8 @@ public class ErrorReport
         {
             Description = Description,
             ErrorReportId = Id,
-            MachineId = MachineId,
-            UserId = UserId
+            MachineName = Machine.Name,
+            UserEmail = User.Email
         };
     }
 }

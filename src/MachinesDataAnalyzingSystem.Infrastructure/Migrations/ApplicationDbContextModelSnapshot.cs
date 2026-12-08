@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207105611_ErrorReports";
+    public override string LastMigrationId => "20261207162626_ErrorReportForeignKeys";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -76,7 +76,8 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Description")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasMaxLength(2500)
+                    .HasColumnType("character varying(2500)");
 
                 b.Property<int>("ErrorReportStatus")
                     .HasColumnType("integer");
@@ -92,6 +93,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("MachineId");
+
+                b.HasIndex("UserId");
 
                 b.ToTable("ErrorReports");
             });
@@ -376,6 +381,25 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("MachinesDataAnalyzingSystem.Core.Domain.Entities.ErrorReport", b =>
+            {
+                b.HasOne("MachinesDataAnalyzingSystem.Core.Domain.Entities.Machine", "Machine")
+                    .WithMany()
+                    .HasForeignKey("MachineId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("MachinesDataAnalyzingSystem.Core.Domain.Identity.ApplicationUser", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Machine");
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

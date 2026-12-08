@@ -28,6 +28,9 @@ public class MachineDatasRepository(IDbContextFactory<ApplicationDbContext> dbCo
     public async Task<List<MachineData>> GetMachineDatasForAggregation(Guid machineId, DateTime startDate, DateTime endDate)
     {
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        return await dbContext.MachineDatas.Where(x => x.MachineId == machineId && x.DateTime >= startDate && x.DateTime < endDate).ToListAsync();
+        return await dbContext.MachineDatas
+            .AsNoTracking()
+            .Where(x => x.MachineId == machineId && x.DateTime >= startDate && x.DateTime < endDate)
+            .ToListAsync();
     }
 }

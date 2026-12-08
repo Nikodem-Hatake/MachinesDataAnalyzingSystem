@@ -1,98 +1,74 @@
-﻿using MachinesDataAnalyzingSystem.Core.Domain.Identity;
+﻿using MachinesDataAnalyzingSystem.Core.Hubs;
 using MachinesDataAnalyzingSystem.Core.ServiceContracts;
 using MachinesDataAnalyzingSystem.Shared.DTO.ErrorReports;
+using MachinesDataAnalyzingSystem.Shared.HubClients;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 
 namespace MachinesDataAnalyzingSystem.WebAPI.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class ErrorReportsController(IErrorReportsService errorReportsService, UserManager<ApplicationUser> userManager) : ControllerBase
+public class ErrorReportsController(IHubContext<ErrorReportsForUserHub, IErrorReportsForUserHubClient> errorReportsForUserHub,
+    IErrorReportsService errorReportsService) : ControllerBase
 {
     [Authorize(Roles = "admin")]
-    [HttpGet("accepted/{howMuchToSkip:int}")]
-    public async Task<ActionResult<List<ErrorReportThatIsAcceptedResponse>>> GetErrorReportsAcceptedByAdmin(int howMuchToSkip)
+    [HttpGet("accepted/{howMuchToSkip:int}/{sortBy?}/{ascending:bool:required}")]
+    public async Task<ActionResult<List<ErrorReportThatIsAcceptedResponse>>> GetErrorReportsAcceptedByAdmin
+        (int howMuchToSkip, string? sortBy, bool ascending)
     {
-        var email = User.FindFirstValue(ClaimTypes.Email);
-        if(email is null)
+        if(!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized("Invalid JWT token.");
         }
 
-        var user = await userManager.FindByEmailAsync(email);
-        if(user is null)
-        {
-            return BadRequest("User not found.");
-        }
-
-        return await errorReportsService.GetErrorReportsAcceptedByAdmin(user.Id, howMuchToSkip);
+        return await errorReportsService.GetErrorReportsAcceptedByAdmin(userId, howMuchToSkip, sortBy, ascending);
     }
 
     [Authorize]
-    [HttpGet("forUser/{howMuchToSkip:int}")]
-    public async Task<ActionResult<List<ErrorReportForUserResponse>>> GetErrorReportsForUser(int howMuchToSkip)
+    [HttpGet("forUser/{howMuchToSkip:int:required}/{sortBy?}/{ascending:bool:required}")]
+    public async Task<ActionResult<List<ErrorReportForUserResponse>>> GetErrorReportsForUser(int howMuchToSkip, string? sortBy, bool ascending)
     {
-        var email = User.FindFirstValue(ClaimTypes.Email);
-        if(email is null)
+        if(!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized("Invalid JWT token.");
         }
 
-        var user = await userManager.FindByEmailAsync(email);
-        if(user is null)
-        {
-            return BadRequest("User not found.");
-        }
-
-        return await errorReportsService.GetErrorReportsForUser(user.Id, howMuchToSkip);
+        return await errorReportsService.GetErrorReportsForUser(userId, howMuchToSkip, sortBy, ascending);
     }
 
     [Authorize(Roles = "admin")]
-    [HttpGet("notAccepted/{howMuchToSkip:int}")]
-    public async Task<ActionResult<List<ErrorReportThatIsNotAcceptedResponse>>> GetErrorReportsThatAreNotAccepted(int howMuchToSkip)
+    [HttpGet("notAccepted/{howMuchToSkip:int}/{sortBy?}/{ascending:bool:required}")]
+    public async Task<ActionResult<List<ErrorReportThatIsNotAcceptedResponse>>> GetErrorReportsThatAreNotAccepted
+        (int howMuchToSkip, string? sortBy, bool ascending)
     {
-        return await errorReportsService.GetErrorReportsThatAreNotAccepted(howMuchToSkip);
+        return await errorReportsService.GetErrorReportsThatAreNotAccepted(howMuchToSkip, sortBy, ascending);
     }
 
     [Authorize(Roles = "admin")]
     [HttpGet("accepted/count")]
     public async Task<ActionResult<ErrorReportsCountResponse>> GetTotalErrorReportsAcceptedByAdminCount()
     {
-        var email = User.FindFirstValue(ClaimTypes.Email);
-        if(email is null)
+        if(!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized("Invalid JWT token.");
         }
 
-        var user = await userManager.FindByEmailAsync(email);
-        if(user is null)
-        {
-            return BadRequest("User not found.");
-        }
-
-        return await errorReportsService.GetTotalErrorReportsAcceptedByAdminCount(user.Id);
+        return await errorReportsService.GetTotalErrorReportsAcceptedByAdminCount(userId);
     }
 
     [Authorize]
     [HttpGet("forUser/count")]
     public async Task<ActionResult<ErrorReportsCountResponse>> GetTotalErrorReportsCountForUser()
     {
-        var email = User.FindFirstValue(ClaimTypes.Email);
-        if(email is null)
+        if(!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized("Invalid JWT token.");
         }
 
-        var user = await userManager.FindByEmailAsync(email);
-        if(user is null)
-        {
-            return BadRequest("User not found.");
-        }
-
-        return await errorReportsService.GetTotalErrorReportsCountForUser(user.Id);
+        return await errorReportsService.GetTotalErrorReportsCountForUser(userId);
     }
 
     [Authorize(Roles = "admin")]
@@ -106,19 +82,12 @@ public class ErrorReportsController(IErrorReportsService errorReportsService, Us
     [HttpPost]
     public async Task<IActionResult> PostErrorReport(ErrorReportAddRequest errorReportAddRequest)
     {
-        var email = User.FindFirstValue(ClaimTypes.Email);
-        if(email is null)
+        if(!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized("Invalid JWT token.");
         }
 
-        var user = await userManager.FindByEmailAsync(email);
-        if(user is null)
-        {
-            return BadRequest("User not found.");
-        }
-
-        if(!await errorReportsService.AddErrorReport(errorReportAddRequest, user.Id))
+        if(!await errorReportsService.AddErrorReport(errorReportAddRequest, userId))
         {
             return BadRequest();
         }
@@ -129,22 +98,17 @@ public class ErrorReportsController(IErrorReportsService errorReportsService, Us
     [HttpPut("accept")]
     public async Task<IActionResult> PutAcceptErrorReport(ErrorReportAcceptRequest errorReportAcceptRequest)
     {
-        var email = User.FindFirstValue(ClaimTypes.Email);
-        if(email is null)
+        if(!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var adminId))
         {
             return Unauthorized("Invalid JWT token.");
         }
 
-        var user = await userManager.FindByEmailAsync(email);
-        if(user is null)
-        {
-            return BadRequest("User not found.");
-        }
-
-        if(!await errorReportsService.AcceptErrorReport(errorReportAcceptRequest, user.Id))
+        var userId = await errorReportsService.AcceptErrorReport(errorReportAcceptRequest, adminId);
+        if(userId is null)
         {
             return BadRequest();
         }
+        await errorReportsForUserHub.Clients.User(userId.ToString()).ErrorReportUpdated();
         return Ok();
     }
 
@@ -152,22 +116,17 @@ public class ErrorReportsController(IErrorReportsService errorReportsService, Us
     [HttpPut()]
     public async Task<IActionResult> PutEditErrorReport(ErrorReportEditRequest errorReportEditRequest)
     {
-        var email = User.FindFirstValue(ClaimTypes.Email);
-        if(email is null)
+        if(!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var adminId))
         {
             return Unauthorized("Invalid JWT token.");
         }
 
-        var user = await userManager.FindByEmailAsync(email);
-        if(user is null)
-        {
-            return BadRequest("User not found.");
-        }
-
-        if(!await errorReportsService.EditErrorReport(errorReportEditRequest, user.Id))
+        var userId = await errorReportsService.EditErrorReport(errorReportEditRequest, adminId);
+        if(userId is null)
         {
             return BadRequest();
         }
+        await errorReportsForUserHub.Clients.User(userId.ToString()).ErrorReportUpdated();
         return Ok();
     }
 }

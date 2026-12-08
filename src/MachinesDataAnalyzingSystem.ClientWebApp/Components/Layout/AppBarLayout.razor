@@ -29,11 +29,12 @@
         <MudDrawer @bind-Open="_isMenuOpened">
             <MudButton Disabled="true" EndIcon="@Icons.Material.Filled.AccountCircle" Variant="Variant.Text">@context.User.FindFirst(x => x.Type == ClaimTypes.Email)?.Value </MudButton>
             <MudNavMenu>
-                <MudNavLink Href="/logout">logout</MudNavLink>
+                <MudNavLink Href="/reportError">report error</MudNavLink>
                 @if(context.User.IsInRole("admin"))
                 {
                     <MudNavLink Href="/admin">admin panel</MudNavLink>
                 }
+                <MudNavLink Href="/logout">logout</MudNavLink>
             </MudNavMenu>
         </MudDrawer>
     </Authorized>
