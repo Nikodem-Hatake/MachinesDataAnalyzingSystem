@@ -13,13 +13,15 @@ namespace MachinesDataAnalyzingSystem.ControllersTests;
 public class ErrorReportsControllerTest
 {
     private readonly ErrorReportsController _errorReportsController;
-    private readonly Mock<IHubContext<ErrorReportsForUserHub, IErrorReportsForUserHubClient>> _errorReportsHubMock = new();
+    private readonly Mock<IHubContext<ErrorReportsForAdminHub, IErrorReportsForAdminHubClient>> _errorReportsForAdminHubMock = new();
+    private readonly Mock<IHubContext<ErrorReportsForUserHub, IErrorReportsForUserHubClient>> _errorReportsForUserHubMock = new();
     private readonly Mock<IErrorReportsService> _errorReportsServiceMock = new();
     private readonly Fixture _fixture = new();
 
     public ErrorReportsControllerTest()
     {
-        _errorReportsController = new(_errorReportsHubMock.Object, _errorReportsServiceMock.Object);
+        _errorReportsController = new(_errorReportsForUserHubMock.Object, _errorReportsForAdminHubMock.Object, 
+            _errorReportsServiceMock.Object);
     }
 
     #region GetErrorReportsThatAreNotAccepted

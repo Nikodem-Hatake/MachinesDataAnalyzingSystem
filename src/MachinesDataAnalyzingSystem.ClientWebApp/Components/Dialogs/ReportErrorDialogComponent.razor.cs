@@ -19,6 +19,15 @@ public partial class ReportErrorDialogComponent(IWebAPIService webAPIService, IS
         MudDialog.Cancel();
     }
 
+    private bool IsDescriptionValid()
+    {
+        if(string.IsNullOrEmpty(_description) || _description.Length < 10 || _description.Length > 2500)
+        {
+            return false;
+        }
+        return true;
+    }
+
     private async Task ReportError()
     {
         if(_selectedMachine is null)
@@ -45,6 +54,7 @@ public partial class ReportErrorDialogComponent(IWebAPIService webAPIService, IS
         {
             snackbar.Add($"Error has occured: {e.Message}", Severity.Error);
             MudDialog.Cancel();
+            return;
         }
         MudDialog.Close();
     }
@@ -67,14 +77,5 @@ public partial class ReportErrorDialogComponent(IWebAPIService webAPIService, IS
         {
             MudDialog.Close();
         }
-    }
-
-    private bool IsDescriptionValid()
-    {
-        if(string.IsNullOrEmpty(_description) || _description.Length < 10 || _description.Length > 2500)
-        {
-            return false;
-        }
-        return true;
     }
 }

@@ -33,7 +33,7 @@ public partial class AccountsCountComponent(IWebAPIService webAPIService, ISnack
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
             {
                 navigationManager.NavigateTo("/Logout");
             }
@@ -66,7 +66,7 @@ public partial class AccountsCountComponent(IWebAPIService webAPIService, ISnack
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
             {
                 navigationManager.NavigateTo("/Logout");
             }
@@ -91,7 +91,7 @@ public partial class AccountsCountComponent(IWebAPIService webAPIService, ISnack
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
             {
                 navigationManager.NavigateTo("/Logout");
             }

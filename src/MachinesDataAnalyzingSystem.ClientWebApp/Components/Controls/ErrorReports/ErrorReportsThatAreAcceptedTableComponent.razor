@@ -1,0 +1,32 @@
+﻿@using MachinesDataAnalyzingSystem.Shared.DTO.ErrorReports
+
+<MudTable Dense="true" @ref="_table" ServerData="ServerReload">
+    <ToolBarContent>
+        <MudText Typo="Typo.h5">Errors reported</MudText>
+    </ToolBarContent>
+    <HeaderContent>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportThatIsAcceptedResponse.ErrorReportId)" T="ErrorReportThatIsAcceptedResponse">Id</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportThatIsAcceptedResponse.Description)" T="ErrorReportThatIsAcceptedResponse">Description</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportThatIsAcceptedResponse.MachineName)" T="ErrorReportThatIsAcceptedResponse">Machine</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportThatIsAcceptedResponse.ErrorReportStatus)" T="ErrorReportThatIsAcceptedResponse">Status</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportThatIsAcceptedResponse.MessageSendedBack)" T="ErrorReportThatIsAcceptedResponse">Message sended back</MudTableSortLabel></MudTh>
+        <MudTh><MudTableSortLabel SortLabel="@nameof(ErrorReportThatIsAcceptedResponse.UserEmail)" T="ErrorReportThatIsAcceptedResponse">User email</MudTableSortLabel></MudTh>
+        <MudTh>Edit</MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd>@context.ErrorReportId</MudTd>
+        <MudTd>@context.Description</MudTd>
+        <MudTd>@context.MachineName</MudTd>
+        <MudTd>@context.ErrorReportStatus</MudTd>
+        <MudTd>@context.MessageSendedBack</MudTd>
+        <MudTd>@context.UserEmail</MudTd>
+        <MudTd>
+            <MudButton OnClick="async() => await EditErrorReport(context.ErrorReportId)" Variant="Variant.Filled">Edit</MudButton>
+        </MudTd>
+    </RowTemplate>
+    <PagerContent>
+        <MudTablePager 
+            HideRowsPerPage="true"
+        />
+    </PagerContent>
+</MudTable>

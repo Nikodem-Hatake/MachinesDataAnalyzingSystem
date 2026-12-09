@@ -34,7 +34,7 @@ public partial class MachinesManagementComponent(IWebAPIService webAPIService, I
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
             {
                 navigationManager.NavigateTo("/Logout");
             }
@@ -60,7 +60,7 @@ public partial class MachinesManagementComponent(IWebAPIService webAPIService, I
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
             {
                 navigationManager.NavigateTo("/Logout");
             }
@@ -86,7 +86,7 @@ public partial class MachinesManagementComponent(IWebAPIService webAPIService, I
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
             {
                 navigationManager.NavigateTo("/Logout");
             }
@@ -119,7 +119,7 @@ public partial class MachinesManagementComponent(IWebAPIService webAPIService, I
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
             {
                 navigationManager.NavigateTo("/Logout");
             }

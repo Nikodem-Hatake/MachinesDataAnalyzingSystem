@@ -13,9 +13,9 @@ public partial class Admin(IConfiguration configuration, IJSRuntime JSRuntime, I
     IWebAPIService webAPIService, NavigationManager navigationManager) : IAsyncDisposable
 {
     private HubConnection _adminHubConnection;
-    private bool _isFirstRender = false;
     private TaskCompletionSource<bool> _isComponentReady = new(TaskContinuationOptions.RunContinuationsAsynchronously);
     public Task IsComponentReadyTask => _isComponentReady.Task;
+    private bool _isFirstRender = false;
     private HubConnection _machinesHubConnection;
 
     public async ValueTask DisposeAsync()
@@ -51,12 +51,12 @@ public partial class Admin(IConfiguration configuration, IJSRuntime JSRuntime, I
             .Build();
         try
         {
-            await _adminHubConnection.StartAsync();
-            await _machinesHubConnection.StartAsync();
-            if(!await webAPIService.IsJWTTokenExpired())
+            if(await webAPIService.IsJWTTokenExpired())
             {
                 await webAPIService.GetNewJWTToken();
             }
+            await _adminHubConnection.StartAsync();
+            await _machinesHubConnection.StartAsync();
         }
         catch(HttpRequestException e)
         {
@@ -64,7 +64,7 @@ public partial class Admin(IConfiguration configuration, IJSRuntime JSRuntime, I
             {
                 snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
             }
-            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            else if(e.StatusCode == HttpStatusCode.Unauthorized || e.StatusCode == HttpStatusCode.Forbidden)
             {
                 navigationManager.NavigateTo("/Logout");
             }

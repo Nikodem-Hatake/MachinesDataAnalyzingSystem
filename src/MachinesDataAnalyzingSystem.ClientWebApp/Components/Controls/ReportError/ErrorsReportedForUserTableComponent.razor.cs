@@ -14,16 +14,16 @@ namespace MachinesDataAnalyzingSystem.ClientWebApp.Components.Controls.ReportErr
 public partial class ErrorsReportedForUserTableComponent(ISnackbar snackbar, IDialogService dialogService,
     NavigationManager navigationManager, IWebAPIService webAPIService, IConfiguration configuration, IJSRuntime JSRuntime) : IAsyncDisposable
 {
-    private HubConnection _errorReportsHubConnection;
+    private HubConnection _errorReportsForUserHubConnection;
     private ErrorReportsCountResponse _errorReportsCount;
     private IEnumerable<ErrorReportForUserResponse> _pagedData;
     private MudTable<ErrorReportForUserResponse> _table;
 
     public async ValueTask DisposeAsync()
     {
-        if(_errorReportsHubConnection is not null)
+        if(_errorReportsForUserHubConnection is not null)
         {
-            await _errorReportsHubConnection.DisposeAsync();
+            await _errorReportsForUserHubConnection.DisposeAsync();
         }
     }
 
@@ -39,13 +39,32 @@ public partial class ErrorsReportedForUserTableComponent(ISnackbar snackbar, IDi
             return;
         }
 
-        _errorReportsHubConnection = new HubConnectionBuilder()
+        _errorReportsForUserHubConnection = new HubConnectionBuilder()
             .WithUrl(configuration.GetConnectionString("WebAPI") + "/hubs/errorReportsForUser", 
             options => options.AccessTokenProvider = GetJWTToken)
             .Build();
         try
         {
-            await _errorReportsHubConnection.StartAsync();
+            if(await webAPIService.IsJWTTokenExpired())
+            {
+                await webAPIService.GetNewJWTToken();
+            }
+            await _errorReportsForUserHubConnection.StartAsync();
+        }
+        catch(HttpRequestException e)
+        {
+            if(e.StatusCode is null)
+            {
+                snackbar.Add("Server is unavailable. Please try later.", Severity.Error);
+            }
+            else if(e.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                navigationManager.NavigateTo("/Logout");
+            }
+            else
+            {
+                snackbar.Add($"HTTP error with status code: {e.StatusCode.ToString()}", Severity.Error);
+            }
         }
         catch(Exception e)
         {
@@ -112,7 +131,7 @@ public partial class ErrorsReportedForUserTableComponent(ISnackbar snackbar, IDi
 
     private void SetHubConnectionMethods()
     {
-        _errorReportsHubConnection.On(nameof(IErrorReportsForUserHubClient.ErrorReportUpdated), () =>
+        _errorReportsForUserHubConnection.On(nameof(IErrorReportsForUserHubClient.ErrorReportUpdated), () =>
         {
             InvokeAsync(_table.ReloadServerData);
         });

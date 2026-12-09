@@ -1,0 +1,27 @@
+﻿@page "/errorReports"
+
+<PageTitle>Error reports</PageTitle>
+
+<AuthorizeView Roles="admin">
+    <Authorized>
+        <MudGrid class="mt-5" Spacing="5">
+            <MudItem xs="12" lg="6">
+                <ErrorReportsThatAreNotAcceptedTableComponent
+                    IsParentComponentReady="IsComponentReadyTask"
+                />
+            </MudItem>
+            <MudItem xs="12" lg="6">
+                <ErrorReportsThatAreAcceptedTableComponent
+                    IsParentComponentReady="IsComponentReadyTask"    
+                />
+            </MudItem>
+        </MudGrid>
+    </Authorized>
+    <Authorizing></Authorizing>
+    <NotAuthorized>
+        @if(_isFirstRender)
+        {
+            <RedirectToComponent Url="/Login" />
+        }
+    </NotAuthorized>
+</AuthorizeView>

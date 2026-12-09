@@ -32,6 +32,7 @@
                 <MudNavLink Href="/reportError">report error</MudNavLink>
                 @if(context.User.IsInRole("admin"))
                 {
+                    <MudNavLink Href="/errorReports">error reports</MudNavLink>
                     <MudNavLink Href="/admin">admin panel</MudNavLink>
                 }
                 <MudNavLink Href="/logout">logout</MudNavLink>

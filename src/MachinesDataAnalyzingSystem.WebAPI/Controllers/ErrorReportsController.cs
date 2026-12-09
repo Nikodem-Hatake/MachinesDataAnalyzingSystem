@@ -12,6 +12,7 @@ namespace MachinesDataAnalyzingSystem.WebAPI.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 public class ErrorReportsController(IHubContext<ErrorReportsForUserHub, IErrorReportsForUserHubClient> errorReportsForUserHub,
+    IHubContext<ErrorReportsForAdminHub, IErrorReportsForAdminHubClient> errorReportsForAdminHub, 
     IErrorReportsService errorReportsService) : ControllerBase
 {
     [Authorize(Roles = "admin")]
@@ -91,6 +92,7 @@ public class ErrorReportsController(IHubContext<ErrorReportsForUserHub, IErrorRe
         {
             return BadRequest();
         }
+        await errorReportsForAdminHub.Clients.All.ErrorReportAdded();
         return Ok();
     }
 
@@ -108,6 +110,7 @@ public class ErrorReportsController(IHubContext<ErrorReportsForUserHub, IErrorRe
         {
             return BadRequest();
         }
+        await errorReportsForAdminHub.Clients.All.ErrorReportAccepted();
         await errorReportsForUserHub.Clients.User(userId.ToString()).ErrorReportUpdated();
         return Ok();
     }

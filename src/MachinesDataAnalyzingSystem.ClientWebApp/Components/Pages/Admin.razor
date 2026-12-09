@@ -2,33 +2,26 @@
 
 <PageTitle>Home</PageTitle>
 
-<AuthorizeView>
+<AuthorizeView Roles="admin">
     <Authorized>
-        @if(context.User.IsInRole("admin"))
-        {
-            <MudGrid class="mt-5" Spacing="5">
-                <MudItem xs="5">
-                    <AccountsCountComponent 
-                        IsParentComponentReady="IsComponentReadyTask"
-                        AdminHubConnection="_adminHubConnection"
-                    />
-                    <MachineDatasCountComponent 
-                        AdminHubConnection="_adminHubConnection"
-                        IsParentComponentReady="IsComponentReadyTask"
-                    />
-                </MudItem>
-                <MudItem xs="7">
-                    <MachinesManagementComponent 
-                        IsParentComponentReady="IsComponentReadyTask"
-                        MachinesHubConnection="_machinesHubConnection"
-                    />
-                </MudItem>
-            </MudGrid>
-        }
-        else
-        {
-            <RedirectToComponent Url="/Login" />
-        }
+        <MudGrid class="mt-5" Spacing="5">
+            <MudItem xs="5">
+                <AccountsCountComponent 
+                    IsParentComponentReady="IsComponentReadyTask"
+                    AdminHubConnection="_adminHubConnection"
+                />
+                <MachineDatasCountComponent 
+                    AdminHubConnection="_adminHubConnection"
+                    IsParentComponentReady="IsComponentReadyTask"
+                />
+            </MudItem>
+            <MudItem xs="7">
+                <MachinesManagementComponent 
+                    IsParentComponentReady="IsComponentReadyTask"
+                    MachinesHubConnection="_machinesHubConnection"
+                />
+            </MudItem>
+        </MudGrid>
     </Authorized>
     <Authorizing></Authorizing>
     <NotAuthorized>

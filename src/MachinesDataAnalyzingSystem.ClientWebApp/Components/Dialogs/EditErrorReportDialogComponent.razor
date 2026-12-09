@@ -1,0 +1,21 @@
+﻿<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Edit error report</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudTextField
+            @bind-Value="_messageSendedBack"
+            Label="Message sended back"
+        />
+        <MudSelect @bind-Value="_errorReportStatus" Label="Status" Required="true">
+            @foreach(var errorReportStatus in Enum.GetValues<ErrorReportStatus>().Skip(1))
+            {
+                <MudSelectItem Value="@errorReportStatus">@errorReportStatus</MudSelectItem>
+            }
+        </MudSelect>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Cancel</MudButton>
+        <MudButton OnClick="async() => await EditErrorReport()">Edit</MudButton>
+    </DialogActions>
+</MudDialog>

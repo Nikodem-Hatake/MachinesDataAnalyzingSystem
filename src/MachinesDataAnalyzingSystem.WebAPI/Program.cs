@@ -142,6 +142,7 @@ if(app.Environment.IsDevelopment())
 }
 app.MapControllers();
 app.MapHub<AdminHub>("/hubs/admin");
+app.MapHub<ErrorReportsForAdminHub>("/hubs/errorReportsForAdmin");
 app.MapHub<ErrorReportsForUserHub>("/hubs/errorReportsForUser");
 app.MapHub<MachinesHub>("/hubs/machines");
 

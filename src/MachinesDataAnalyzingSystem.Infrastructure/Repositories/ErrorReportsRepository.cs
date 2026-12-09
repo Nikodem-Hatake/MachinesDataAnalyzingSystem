@@ -13,7 +13,8 @@ public class ErrorReportsRepository(IDbContextFactory<ApplicationDbContext> dbCo
     {
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
         var errorReportToAccept = await dbContext.ErrorReports.FirstOrDefaultAsync(x => x.Id == errorReportId);
-        if(errorReportToAccept is null)
+        if(errorReportToAccept is null || (errorReportToAccept.ErrorReportStatus == ErrorReportStatus.accepted 
+            && errorReportToAccept.AdminId == adminId))
         {
             return null;
         }
@@ -64,7 +65,7 @@ public class ErrorReportsRepository(IDbContextFactory<ApplicationDbContext> dbCo
                 .AsNoTracking()
                 .Include(x => x.Machine)
                 .Include(x => x.User)
-                .Where(x => x.AdminId == adminId && x.ErrorReportStatus == ErrorReportStatus.accepted)
+                .Where(x => x.AdminId == adminId)
                 .OrderBy(orderBy)
                 .Skip(howMuchToSkip)
                 .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
@@ -74,7 +75,7 @@ public class ErrorReportsRepository(IDbContextFactory<ApplicationDbContext> dbCo
             .AsNoTracking()
             .Include(x => x.Machine)
             .Include(x => x.User)
-            .Where(x => x.AdminId == adminId && x.ErrorReportStatus == ErrorReportStatus.accepted)
+            .Where(x => x.AdminId == adminId)
             .OrderByDescending(orderBy)
             .Skip(howMuchToSkip)
             .Take(GlobalConstants.HOW_MANY_ERROR_REPORTS_TO_TAKE)
@@ -136,7 +137,7 @@ public class ErrorReportsRepository(IDbContextFactory<ApplicationDbContext> dbCo
     public async Task<long> GetTotalErrorReportsAcceptedByAdminCount(Guid adminId)
     {
         using var dbContext = await dbContextFactory.CreateDbContextAsync();
-        return await dbContext.ErrorReports.LongCountAsync(x => x.AdminId == adminId && x.ErrorReportStatus == ErrorReportStatus.accepted);
+        return await dbContext.ErrorReports.LongCountAsync(x => x.AdminId == adminId);
     }
 
     public async Task<long> GetTotalErrorReportsCountForUser(Guid userId)
